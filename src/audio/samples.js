@@ -1,3 +1,5 @@
+import {makeEffect} from './effects.js'
+
 export const RATE=44100
 const tau=Math.PI*2
 const sin=cycles=>Math.sin(tau*cycles)
@@ -43,7 +45,11 @@ export function sample(name) {
     cache.set(name,out)
     return out
   }
-  if(!Object.prototype.hasOwnProperty.call(lengths,name))return null
+  if(!Object.prototype.hasOwnProperty.call(lengths,name)){
+    const out=makeEffect(name,RATE)
+    if(out)cache.set(name,out)
+    return out
+  }
   const seconds=lengths[name]
   const out=new Float32Array(Math.ceil(RATE*seconds))
   let seed=2143,lo=0,mid=0
@@ -119,6 +125,16 @@ export function sample(name) {
 export function mixShots(shots,buffer,offset,count) {
   for(let j=shots.length-1;j>=0;j--) {
     const s=shots[j]
+    if(s.rate){
+      const end=s.data.length-1
+      for(let i=0;i<count&&s.cursor<end;i++){
+        const n=Math.floor(s.cursor),a=s.data[n],b=s.data[n+1]
+        buffer[offset+i]+=(a+(b-a)*(s.cursor-n))*s.volume
+        s.cursor+=s.rate
+      }
+      if(s.cursor>=end)shots.splice(j,1)
+      continue
+    }
     const length=Math.min(count,s.data.length-s.cursor)
     for(let i=0;i<length;i++)buffer[offset+i]+=s.data[s.cursor+i]*s.volume
     s.cursor+=length

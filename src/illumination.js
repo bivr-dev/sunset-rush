@@ -83,6 +83,8 @@ export function cityLights(scene) {
     for(let j=0;j<19;j++)pier.point(23.6,k>0?8.54:5.94,-7.4+j*.817,1.18,k>0?0xff4688:0x3de9ff,.73)
   }
   return (time,blend,camera,p,cars)=>{
+    scene.userData.cityDusk=blend
+    scene.userData.cityTime=time
     pier.finish(blend)
     bulbs.finish(blend*1.72)
     if(!blend){moving.finish(0);return}
@@ -91,12 +93,17 @@ export function cityLights(scene) {
     const angle=time*.86
     moving.point(42+1.85*Math.cos(angle),25,370+1.85*Math.sin(angle),13,0xffbf67,1.8)
     for(const car of cars) {
-      if(!car.active||car.id.startsWith('park-')&&car!==p)continue
+      if(!car.active||car.wreck||car.kind==='boat'||car.id.startsWith('park-')&&car!==p)continue
       const rx=eye.x-car.x,rz=eye.z-car.z,d=Math.hypot(rx,rz)
       if(d>140||d<2.7)continue
       const dx=Math.sin(car.yaw),dz=-Math.cos(car.yaw)
       const facing=(dx*rx+dz*rz)/d
       const up=(car.height||0)+(car.rampHeight||0)
+      if(car.kind==='bike'){
+        if(facing>.14)moving.point(car.x+dx,up+.89,car.z+dz,1.36,0xfff4b8,clamp(facing-.1)*.58)
+        if(facing<-.28)moving.point(car.x-dx*.94,up+.72,car.z-dz*.94,1.18,0xff254c,-facing*(car.brake?.43:.22))
+        continue
+      }
       for(const s of [-1,1]){
         const at=(forward,y,side,size,col,bright)=>moving.point(
             car.x+dx*forward-dz*side,up+y,car.z+dz*forward+dx*side,size,col,bright)

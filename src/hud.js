@@ -1,9 +1,11 @@
 import logoSVG from './mark.svg'
+import {route} from './route.js'
 import {letters,label,mint,magenta,cream,gold,ink} from './letter.js'
 import {roadMap,radar,dot} from './atlas.js'
 import {STATIONS} from './audio.js'
 import {location as zone,clamp,PI,TAU,distance,angleDelta} from './world.js'
 import {paint,polygon} from './art.js'
+import {paintLife,paintPlayer} from './life/overlay.js'
 import {createBroadcast} from './broadcast.js'
 const logo=new Image()
 logo.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(logoSVG)
@@ -108,12 +110,13 @@ export function makeHUD(game,solids,settings) {
       Math.max(.53,Math.min(innerWidth/1366,innerHeight/768,1.4))
     W=innerWidth/scale;H=innerHeight/scale
     c.setTransform(scale*pixel,0,0,scale*pixel,0,0)
+    Object.assign(geometry,{width:W,height:H,scale})
   }
   window.addEventListener('resize',resize)
   resize()
   const state={message:null,radioAt:-100,started:-1}
   function onEvent(ev) {
-    if(ev.text)state.message={...ev,at:game.time}
+    if(ev.text)state.message={...ev,at:game.time,uiAt:game.life?.uiTime||0}
     return studio.receive(ev)
   }
   function draw(heading,settings,input,screen='play'){
@@ -121,13 +124,12 @@ export function makeHUD(game,solids,settings) {
     const compact=W<975
     const touch=settings.touch
     c.clearRect(0,0,W,H)
-    if(screen!=='play'||settings.clean)return
+    if(screen!=='play'||settings.clean||game.life.capture||!game.life.started||game.life.panel||game.life.activity)return
     if(state.started<0&&(input.gas||input.turn||p.onFoot||traffic.heat))state.started=time
     const bottom=c.createLinearGradient(0,H-148,0,H)
     bottom.addColorStop(0,'#19133000');bottom.addColorStop(1,'#190e344d')
     c.fillStyle=bottom;c.fillRect(0,H-148,W,148)
-    const lw=compact?174:214
-    if(logo.complete&&logo.naturalWidth)c.drawImage(logo,compact?19:25,compact?18:19,lw,lw*165/338)
+    paintPlayer(c,game,W,H,settings)
     const pad=compact?21:33
     for(let i=0;i<5;i++)star(c,W-pad-13-(4-i)*34,pad+10,i<traffic.heat)
     const cash='$'+String(game.balance??1250).padStart(6,'0')
@@ -136,26 +138,32 @@ export function makeHUD(game,solids,settings) {
     if(traffic.heat){
       const danger=traffic.busted>.04
       const fill=danger?traffic.busted:traffic.escape
-      label(c,danger?'검거 위험':fill?'따돌리는 중':'추격 중',W-pad,pad+86,18,danger?'#ff6989':cream,'right',900,4)
+      label(c,danger?'검거 위험':game.life.response?.status||(fill?'따돌리는 중':'추격 중'),W-pad,pad+86,18,danger?'#ff6989':cream,'right',900,4)
       paint(c,ink,W-pad-162,pad+101,162,10)
       paint(c,fill&&!danger?mint:magenta,W-pad-160,pad+103,158*(fill||1),6)
     }
     const rr=compact?68:82,rx=pad+rr+3,foot=touch?(state.padHeight||(compact?145:122))/scale:0
     const ry=H-rr-63-foot
-    radar(c,atlas,game,rx,ry,rr,heading)
+    if(!game.life.room)radar(c,atlas,game,rx,ry,rr,heading)
     const district=zone(p.x,p.z)
-    letters(c,district,rx,H-36-foot,Math.min(2.5,compact?24/district.length:28/district.length),cream,{align:'center',edge:2.6,slant:.16,bold:.27})
-    if(!p.onFoot)speedometer(c,p,W-pad,H-pad-foot)
+    if(!game.life.room)letters(c,district,rx,H-36-foot,Math.min(2.5,compact?24/district.length:28/district.length),cream,{align:'center',edge:2.6,slant:.16,bold:.27})
+    if(!p.onFoot){
+      c.save()
+      c.translate(W-pad,H-pad-foot)
+      if(compact&&touch)c.scale(.74,.74)
+      speedometer(c,p,0,0)
+      c.restore()
+    }
     if(game.bonus.display&&!p.onFoot)bonusMeter(c,game.bonus.display,W-pad-11,H-pad-foot-190)
-    const fare=game.taxi.current,offer=p.kind==='taxi'&&!game.career.active&&(fare||!traffic.heat)
-    if(!touch&&W>1210 && !fare && !game.waypoint && !game.career.active && !game.career.results && (time-state.started<=7 || state.started<0)){
+    const fare=game.taxi.current,offer=p.kind==='taxi'&&!game.career.active&&!game.life?.league?.active&&!game.life?.cab?.riding&&(fare||!traffic.heat)
+    if(!game.life&&!touch&&W>1210 && !fare && !game.waypoint && !game.career.active && !game.career.results && (time-state.started<=7 || state.started<0)){
       const leave=p.onFoot?'타기':'내리기'
       const hints=p.onFoot?[['WASD','이동'],['SHIFT','달리기'],['SPACE','점프'],['E',leave],['M','지도']]:
         [['WASD','운전'],['SPACE','드리프트'],['SHIFT','니트로'],['E',leave],['H','추격'],['ENTER','임무'],['M','지도']]
       if(p.onFoot||W>=1320)hints.push(['ESC','조작법'])
       hintRow(c,hints,p.onFoot?W:W-64,H-38)
     }
-    const hasRadio=state.radioAt>time-4 || state.started<0
+    const hasRadio=!game.life.room&&((game.life.radioAt??-100)>time-4||!p.onFoot&&settings.prompts&&!game.career.active)
     Object.assign(geometry,{width:W,height:H,scale,pad,rx,ry,rr,radio:hasRadio})
     geometry.taxi=offer?W-pad-171:0
     geometry.taxiY=traffic.heat?pad+129:pad+93
@@ -166,13 +174,14 @@ export function makeHUD(game,solids,settings) {
       for(let k=0;k<6;k++)for(let j=0;j<3;j++)if((j+k)%2===0)paint(c,ink,x+j*7,y+k*7+2,7,7)
       label(c,(touch?'':'J   ')+(fare?'영업 종료':'택시 영업'),x+97,y+24,21,ink,'center',900)
     }
-    if(hasRadio)radio(c,settings.station,34,147,time)
+    geometry.radioY=(p.hp??100)<99&&!p.onFoot?(compact?153:191):(compact?126:156)
+    if(hasRadio)radio(c,settings.station,34,geometry.radioY,time)
     studio.draw(c,W,H,compact,hasRadio,ry-rr,rx+rr)
     const active=game.career.active,results=game.career.results
     const target=game.objective||game.waypoint
     const middle=W/2
     if(fare){
-      const top=compact?221:38,near=distance(p,fare.stop)<8.5
+      const top=compact?Math.max(200,geometry.taxiY+80):38,near=distance(p,fare.stop)<8.5
       const instruction=near?(fare.waiting>0?(fare.boarded?'승객 하차 중':'승객 탑승 중'):'차를 멈추세요'):(fare.boarded?'목적지':'승객 태우기')
       label(c,instruction+'  ·  '+fare.stop.name,middle,top,24,cream,'center',900,5)
       label(c,'요금 $'+fare.price+'    팁 +$'+fare.extra,middle,top+34,21,gold,'center',900,4)
@@ -197,11 +206,11 @@ export function makeHUD(game,solids,settings) {
         label(c,who+'  '+time+'초',middle,top+65,19,mark&&delta.value>0?'#ff90ae':mint,'center',900,4.5)
       }
     }
-    const navY=touch?H-(compact?108:32)/scale:H-47
+    const navY=touch?compact?H-foot-152:H-32/scale:H-47
     const navX=touch&&!compact?middle-96/scale:middle
     if(active?.jumping) {
       letters(c,'AIR  '+p.air.toFixed(2)+' S',navX,navY-10,compact?2.25:3.7,mint,{align:'center',edge:3.2,slant:.13})
-    }else if(target && !results){
+    }else if(target && !results&&!game.life.room&&(!p.onFoot||distance(p,target)>3.7)){
       const path=game.route
       let move=path.find(pt=>distance(pt,p)>14)||target
       const ahead=angleDelta(heading,Math.atan2(move.x-p.x,p.z-move.z))
@@ -223,14 +232,15 @@ export function makeHUD(game,solids,settings) {
       const split=rival?(rival.name==='NOVA'?'노바 대비 ':'이전 기록 대비 ')+(rival.delta>0?'+':'')+rival.delta.toFixed(2)+'초    ':''
       label(c,split+(results.record?'최고 기록    ':'')+(touch?'눌러서 닫기':'Enter  닫기'),middle,H*.16+104,16,cream,'center',800,4)
     }
+    paintLife(c,game,geometry,settings,state,foot)
     const message=state.message
-    if(message&&!results&&time-message.at<(message.duration||2.45)){
+    if(!game.life&&message&&!results&&time-message.at<(message.duration||2.45)){
       c.save()
       c.globalAlpha=clamp(5*(time-message.at+.06))*clamp(3*((message.duration||2.45)-(time-message.at)))
       label(c,message.text,W/2,(compact?(fare?315:active?286:208):128)+(active?.trial?12:0),23,message.tone==='alert'?'#ff8ca3':cream,'center',900,5)
       c.restore()
     }
-    if(p.onFoot && game.adjacent())label(c,touch?'가까운 차량에 타기':'E  차량 탑승',W/2,H*.755,18,mint,'center',800,4)
+    if(!game.life&&p.onFoot && game.adjacent())label(c,touch?'가까운 차량에 타기':'E  차량 탑승',W/2,H*.755,18,mint,'center',800,4)
   }
-  return {draw,atlas,state,onEvent,geometry,resize}
+  return {draw,atlas,state,onEvent,geometry,resize,c,previewRoute:(from,to)=>from.x>53||to.x>53?[to]:route(from,to,solids)}
 }

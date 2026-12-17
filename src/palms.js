@@ -1,3 +1,4 @@
+import {postMaterial} from './sightline.js'
 import * as T from 'three'
 import {Batch,flat,surface,texture,polygon,paint} from './art.js'
 import {random,TAU,PI,XS,ZS,elevation,parks} from './world.js'
@@ -73,7 +74,7 @@ function palmModel(seed){
 export function plantPalms(scene,solids){
   const r=random(389),models=[palmModel(999),palmModel(117),palmModel(3128),palmModel(6484)]
   const group=new T.Group(),bases=new Batch(),ground=new Batch(),silhouettes=new Batch()
-  const mat=flat(),foliage=flat({map:frond(),alphaTest:.345})
+  const mat=postMaterial(),foliage=flat({map:frond(),alphaTest:.345})
   const batches=[[],[],[],[]]
   function palm(x,z,h,source=0){
     const id=r()*models.length|0
@@ -168,6 +169,6 @@ export function plantPalms(scene,solids){
   const ink={color:0x180e3a,transparent:true,opacity:.35,depthWrite:false}
   const trunk=ground.mesh(flat(ink)),crown=silhouettes.mesh(flat({...ink,map:shadow()}))
   trunk.renderOrder=crown.renderOrder=-2
-  group.add(bases.mesh(mat),trunk,crown)
+  group.add(bases.mesh(),trunk,crown)
   scene.add(group)
 }

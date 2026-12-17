@@ -41,7 +41,8 @@ export function createGame(solids,notify=()=>{},save=profile(),store=()=>{}) {
   let lastHeat=0, fast=0, pursuitTime=0
   let path=[], pathGoal, pathX, pathZ
   function currentRoute(){
-    const goal=career.goal||taxi.current?.stop||career.waypoint
+    const goal=core.objective||career.waypoint
+    if(goal&&(goal.x>53||player.x>53))return [goal]
     if(!goal)return []
     if(goal!==pathGoal||player.x!==pathX||player.z!==pathZ){
       path=route(player,goal,solids)
@@ -55,9 +56,9 @@ export function createGame(solids,notify=()=>{},save=profile(),store=()=>{}) {
     if(!player.onFoot)return null
     let gap=4.3, nearest=null
     for(const car of cars){
-      if(!car.active || car.kind==='patrol'&&traffic.cars.includes(car)|| Math.abs(car.speed)>4)continue
+      if(!car.active || car.kind==='ambulance'||car.kind==='firetruck'||car.wreck||car.burning||car.locked|| car.kind==='patrol'&&traffic.cars.includes(car)|| Math.abs(car.speed)>4)continue
       const d=distance(car,player)
-      if(d<gap){gap=d;nearest=car}
+      if(d<gap||(!nearest&&car.kind==='boat'&&d<(Math.abs(player.z-195)<3.5&&player.x>48.7?8.95:6.8))){gap=d;nearest=car}
     }
     return nearest
   }
@@ -72,6 +73,7 @@ export function createGame(solids,notify=()=>{},save=profile(),store=()=>{}) {
   function switchMode(){
     if(player.height>.2)return
     if(!player.onFoot) {
+      if(player.kind==='boat')return core.life?.marine?.disembark()
       if(Math.abs(player.speed)>7)return say('속도를 줄이면 내릴 수 있어요')
       const spot=exitPoint(player)
       if(!spot)return say('문 옆에 공간이 필요해요')
@@ -91,21 +93,37 @@ export function createGame(solids,notify=()=>{},save=profile(),store=()=>{}) {
         say('주행 중인 차를 타서 경찰이 출동했습니다','chase','alert')
       }else{
         player=next
-        say(fleet[player.kind].name,'door')
+        say(core.life?.rideName?.(player.kind)||fleet[player.kind].name,'door')
       }
       lastRide=player
     }
     view.orbit=0;view.tilt=0
   }
   function walk(dt,p,input) {
+    if(p.rollCooldown>0)p.rollCooldown=Math.max(0,p.rollCooldown-dt)
+    if(p.swim)p.rollTime=0
+    if(p.rollTime>0){
+      const phase=1-(p.rollTime-dt*.5)/.58
+      p.speed=8.8*Math.sqrt(Math.max(0,Math.sin(Math.PI*phase)))
+      p.x+=Math.sin(p.rollYaw)*p.speed*dt
+      p.z-=Math.cos(p.rollYaw)*p.speed*dt
+      p.faceYaw=p.rollYaw
+      p.rollTime=Math.max(0,p.rollTime-dt)
+      walkRamp(p)
+      if(!p.rollTime){p.speed=0;sound('land')}
+      return
+    }
     const moving=input.turn||input.gas
     p.yaw+=(input.look||0)*dt*2.3
     const angle=p.yaw+Math.atan2(input.turn,input.gas)
-    p.speed=damp(p.speed,moving?(input.boost?8.2:4.15):0,16,dt)
-    if(moving)p.faceYaw+=angleDelta(p.faceYaw,angle)*(1-Math.exp(-20*dt))
+    const pace=p.swim?(input.boost?5.65:3.75):p.crouch?2.95:input.aim?3.2:input.boost?8.2:4.5
+    p.speed=damp(p.speed,moving?pace*Math.min(1,Math.hypot(input.turn,input.gas)):0,16,dt)
+    if(input.aim||input.fire||input.melee)p.faceYaw=p.yaw
+    else if(moving)p.faceYaw+=angleDelta(p.faceYaw,angle)*(1-Math.exp(-20*dt))
     const dir=moving?angle:p.faceYaw
     p.x+=Math.sin(dir)*p.speed*dt
     p.z-=Math.cos(dir)*p.speed*dt
+    if(p.swim)return
     walkRamp(p)
     if(p.vy||p.height) {
       p.vy-=19*dt
@@ -171,7 +189,7 @@ export function createGame(solids,notify=()=>{},save=profile(),store=()=>{}) {
   function action(k){
     if(k==='KeyJ'){
       if(taxi.current)return taxi.cancel()
-      if(player.kind!=='taxi')return say('차고에서 Cabbie를 선택하세요')
+      if(player.kind!=='taxi')return say('차고에서 옐로 캡을 선택하세요')
       if(traffic.heat||career.active)return say('추격이나 임무가 끝나면 영업할 수 있어요')
       return taxi.request(player)
     }
@@ -195,7 +213,7 @@ export function createGame(solids,notify=()=>{},save=profile(),store=()=>{}) {
       sound('horn')
     }
     if(k==='KeyB')sound('horn')
-    if(k==='Space' && player.onFoot && !player.height && !player.vy){
+    if(k==='Space' && player.onFoot && !player.swim && !player.height && !player.vy){
       player.vy=6.65
       sound('jump')
     }
@@ -203,15 +221,17 @@ export function createGame(solids,notify=()=>{},save=profile(),store=()=>{}) {
   function tick(dt,input) {
     time+=dt
     impactCooldown-=dt
-    view.rear=input.rear
+    view.rear=!player.onFoot&&input.rear
     const p=player
     if(p.onFoot)walk(dt,p,input)
+    else if(p.wreck){p.speed=0;p.boost=false;p.drifting=false}
+    else if(p.kind==='boat')core.life?.marine?.drive(p,input,dt)
     else{
       const boosting=p.boost
-      drive(p,input,dt)
+      drive(p,core.life?.league?.grid?{gas:0,turn:0,boost:false,hand:false}:input,dt)
       if(!boosting&&p.boost)sound('boost')
     }
-    const launch=stunt(p)
+    const launch=!p.swim&&p.kind!=='boat'&&!p.wreck&&stunt(p)
     if(launch)sound('jump')
     if(p.air>0&&p.height<=0){
       const airtime=p.air
@@ -224,8 +244,9 @@ export function createGame(solids,notify=()=>{},save=profile(),store=()=>{}) {
         say('점프  '+airtime.toFixed(1)+'초    +$'+prize,'coin')
       }
     }
-    traffic.step(dt,p,parking)
-    const impact=field.resolve(p,cars)
+    traffic.step(dt,p,parking,core.life)
+    const water=core.life?.marine?.boundary?.(p,dt)
+    const impact=water||p.kind==='boat'?{force:0}:field.resolve(p,cars)
     let force=0
     if(impactCooldown<=0 && impact.force>5){
       force=impact.force
@@ -233,10 +254,12 @@ export function createGame(solids,notify=()=>{},save=profile(),store=()=>{}) {
       impactCooldown=.7
       view.shake=clamp(impact.force*.021)
       sound('hit')
-      if(other?.kind && impact.force>13)traffic.provoke(traffic.heat+1)
+      if(!p.onFoot)core.life?.combat?.impact(p,force,other)
+      else if(other)core.life?.combat?.damage(Math.min(45,force*1.4),other)
+      if(other?.kind&&!other.leagueRacer&&!core.life?.cab?.riding&&impact.force>13)traffic.provoke(traffic.heat+1)
     }
     if(!traffic.heat) {
-      fast=p.speed>39?fast+dt:0
+      fast=!core.life?.league?.active&&!core.life?.cab?.riding&&p.speed>39?fast+dt:0
       if(fast>1.85){traffic.provoke(1);fast=0}
     }
     if(traffic.heat){
@@ -246,9 +269,8 @@ export function createGame(solids,notify=()=>{},save=profile(),store=()=>{}) {
       career.escape(lastHeat)
     }
     if(traffic.busted>=1){
-      traffic.clear()
-      relocate(SPAWN)
-      career.arrest()
+      if(core.life)core.life.fall('arrest')
+      else {traffic.clear();relocate(SPAWN);career.arrest()}
     }else{
       bonus.tick(player,traffic.cars,dt,impact.force,career.active||career.results||taxi.current)
       career.step(player,dt,!traffic.heat&&lastHeat>0,launch)
@@ -270,9 +292,33 @@ export function createGame(solids,notify=()=>{},save=profile(),store=()=>{}) {
       remaining:Math.round(distance(taxi.current.stop,player)),tip:taxi.current.extra},
     escape:+traffic.escape.toFixed(2),busted:+traffic.busted.toFixed(2)
   })
-  return {field,traffic,cars,view,tick,action,adjacent,relocate,snapshot,career,startJob,equip,jobs,taxi,bonus,
+  function stand(pt) {
+    if(!player.onFoot){lastRide=player;player.speed=0;player.boost=player.drifting=false}
+    const yaw=pt.yaw||0
+    player={x:pt.x,z:pt.z,id:'walker',onFoot:true,yaw,faceYaw:yaw,speed:0,height:0,vy:0,swim:!!pt.swim}
+    Object.assign(view,{snap:true,orbit:0,tilt:0})
+  }
+  function mount(car){
+    if(!car.active||car.wreck)return
+    lastRide=player=car
+    Object.assign(view,{snap:true,orbit:0,tilt:0})
+  }
+  function addPark(car){
+    if(!parking.includes(car))parking.push(car)
+    if(!cars.includes(car))cars.push(car)
+    return car
+  }
+  function removePark(car){
+    if(player===car||!parking.includes(car))return false
+    parking.splice(parking.indexOf(car),1)
+    if(cars.includes(car))cars.splice(cars.indexOf(car),1)
+    if(lastRide===car)lastRide=owned
+    return true
+  }
+  const core={forgetPursuit(){lastHeat=0;fast=0},field,traffic,cars,view,tick,walk,action,adjacent,relocate,snapshot,career,startJob,equip,jobs,taxi,bonus,stand,mount,addPark,removePark,parking,owned,solids,
     get balance(){return save.balance},get tapes(){return career.remaining},
-    get objective(){return career.goal||taxi.current?.stop},get waypoint(){return career.waypoint},
+    get objective(){return career.goal||taxi.current?.stop||(!career.active&&!career.waypoint?core.life?.goal:null)},get waypoint(){return career.waypoint},
     get route(){return currentRoute()},
     get p(){return player},get time(){return time},get lastRide(){return lastRide},get pursuitTime(){return pursuitTime}}
+  return core
 }

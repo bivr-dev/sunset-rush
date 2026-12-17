@@ -1,3 +1,4 @@
+import {postMaterial} from './sightline.js'
 import * as T from 'three'
 import {Batch,flat,glowMap,surface,texture,paint} from './art.js'
 import {random,PI,XS,ZS} from './world.js'
@@ -86,13 +87,13 @@ function signals(b,lights,signs,x,z,xIndex,zIndex) {
   }
 }
 export function streetFurniture(scene) {
-  const b=new Batch(),lights=[],signs=new Batch(),glows=[],r=random(167)
+  const b=new Batch(),posts=new Batch(),lights=[],signs=new Batch(),glows=[],r=random(167)
   for(const [xi,x] of XS.entries()){
     for(const [zi,z] of ZS.entries()){
-      signals(b,lights,signs,x,z,xi,zi)
+      signals(posts,lights,signs,x,z,xi,zi)
       if(zi===ZS.length-1)continue
-      lamp(b,glows,x-10.72,z+28,1)
-      if(x<0)lamp(b,glows,x+10.72,z+69,-1)
+      lamp(posts,glows,x-10.72,z+28,1)
+      if(x<0)lamp(posts,glows,x+10.72,z+69,-1)
       if(x===0) {
         bench(b,16.8,z+48)
         bench(b,16.8,z+20)
@@ -109,7 +110,7 @@ export function streetFurniture(scene) {
       }
     }
   }
-  scene.add(b.mesh(),signs.mesh(flat({map:signTexture()})))
+  scene.add(posts.mesh(postMaterial()),b.mesh(),signs.mesh(flat({map:signTexture()})))
   const lampMesh=new T.InstancedMesh(new T.PlaneGeometry(.32,.315),new T.MeshBasicMaterial({side:T.DoubleSide}),lights.length)
   const obj=new T.Object3D()
   lights.forEach(({pos,angle},i)=>{

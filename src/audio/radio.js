@@ -1,7 +1,17 @@
 import {TEMPOS,stepScore} from './score.js'
 import {RATE,mixShots,sample} from './samples.js'
+import {scores} from './cues.js'
 
 const patches={
+  countIn:{harmonics:[1,.46,.19,.08],a:.002,d:.027,s:.1,r:.058},
+  silk:  {harmonics:[1,.18,.16,.05,.024,.012,.057],a:.21,d:.44,s:.8,r:.72,detune:.0046,send:.24},
+  clav:  {harmonics:[1,.29,.48,.31,.093,.11,.18,.14,.067,.091,.043,.028],a:.003,d:.054,s:.12,r:.092,detune:.0016,send:.19},
+  glass: {harmonics:[1,.22,.29,.025,.034,.021,.18,.013,.03],a:.003,d:.116,s:.15,r:.38,detune:.0027,send:.41},
+  brass: {harmonics:[1,.67,.24,.33,.16,.04,.069,.08,.07,.045],a:.017,d:.079,s:.61,r:.139,detune:.0033,bend:.047,vibratoDepth:.004,send:.3},
+  sonar: {harmonics:[1,.04,.06,.11,.032],a:.003,d:.056,s:.16,r:.64,detune:.0051,send:.66},
+  bit:   {harmonics:[1,0,.34,0,.22,0,.16,0,.11,0,.083,0,.065],a:.002,d:.057,s:.76,r:.054,send:.142},
+  sub:   {harmonics:[1,.29,.115,.046],a:.01,d:.206,s:.63,r:.155},
+  pulse: {harmonics:[1,.48,.16,.21,.25,.085,.11,.137,.03,.074,.065],a:.002,d:.075,s:.28,r:.08,detune:.0016,send:.26},
   pad:   {harmonics:[1,.33,.18,.08,.1,.04,.03,.035],a:.118,d:.39,s:.74,r:.44,detune:.0038,send:.14},
   lead:  {harmonics:[1,.57,.32,.27,.23,.14,.16,.09,.085,.05,.074],a:.01,d:.14,s:.71,r:.115,detune:.0031,bend:.018,vibratoDepth:.003,send:.38},
   pluck: {harmonics:[1,.46,.26,.08,.11,.07,.04,.072],a:.002,d:.064,s:.12,r:.144,detune:.0021,send:.27},
@@ -104,7 +114,7 @@ export function createRadio(){
       if(next===time){
         stepScore(station,step,note,drum)
         step++
-        const swing=station===2&&step%2 ? .115:0
+        const swing=step%2?(station===2?.115:scores[station].swing||0):0
         next=Math.round(interval*(step+swing))
       }
       const frames=Math.min(end-offset,next-time)

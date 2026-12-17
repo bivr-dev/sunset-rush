@@ -90,7 +90,8 @@ export function createTaxi(career,field,notify){
     const start=outside(p,fare.to),end=sidewalk(fare.to,field)
     person={...start,start,end,id:1+(career.save.rides%6),yaw:0,speed:0,age:0,walk:clamp(distance(start,end)/3,1,3.8)}
     career.save.rides++
-    career.deposit(pay)
+    if(career.save.social)career.save.rank+=2
+    career.deposit(pay,'택시 요금과 팁')
     notify({sound:'coin',text:'운행 완료    +$'+pay+'   ·   팁 $'+fare.extra+' 포함',duration:3.5})
     fare=null
   }

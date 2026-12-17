@@ -128,9 +128,34 @@ export function createTraffic({ xs, zs, solids = [], seed = 1996 }) {
   const pursuit = createPursuit({ xs, zs, solids, patrols, cars })
   let time = 0
 
-  function drive(driver, dt, player, parked) {
+  function stopped(car,dt,player,driver,parked){
+    if(car.hold>0)car.hold=Math.max(0,car.hold-dt)
+    if(!car.active)return true
+    if(!car.wreck&&!car.burning&&!(car.hold>0))return false
+    car.speed=0
+    car.brake=true
+    if(car.burning||car.wreck)car.lights=false
+    if(!car.wreck)return true
+    car.wreckAge=(car.wreckAge||0)+dt
+    if(car.wreckAge<12||Math.hypot(player.x-car.x,player.z-car.z)<72)return true
+    if(driver){
+      const road=choose(roads)
+      const gx=(road.node.x+road.from.x)/2,gz=(road.node.z+road.from.z)/2
+      if(Math.hypot(player.x-gx,player.z-gz)<112)return true
+      const near=o=>o.active&&Math.hypot(o.x-gx,o.z-gz)<19
+      if(cars.some(near)||parked.some(near))return true
+      driver.change=null
+      driver.blocked=0
+      place(driver,road,2.5,road.length/2)
+    }else car.active=false
+    Object.assign(car,{wreck:false,burning:0,hp:100,brake:false,wreckAge:0})
+    delete car.wreckAt
+    return true
+  }
+
+  function drive(driver, dt, player, parked, life) {
     const { car, node, d, s, turn } = driver
-    if (!car.active) {
+    if (!car.active || life&&stopped(car,dt,player,driver,parked)) {
       if (node.lock === car) node.lock = null
       return
     }
@@ -178,15 +203,18 @@ export function createTraffic({ xs, zs, solids = [], seed = 1996 }) {
 
   return {
     cars,
-    step(dt, player, parked = []) {
+    step(dt, player, parked = [], life) {
       time += dt
-      for (const driver of drivers) drive(driver, dt, player, parked)
-      pursuit.step(dt, player)
+      if(life)for(const car of patrols)stopped(car,dt,player,null,parked)
+      for (const driver of drivers) drive(driver, dt, player, parked, life)
+      pursuit.step(dt, player, life, parked)
     },
     provoke: pursuit.provoke,
     clear: pursuit.clear,
     get heat() { return pursuit.heat },
     get escape() { return pursuit.escape },
     get busted() { return pursuit.busted },
+    get searching() { return pursuit.searching },
+    get lastSeen() { return pursuit.lastSeen },
   }
 }

@@ -134,3 +134,57 @@ button:focus-visible{outline:3px solid #65ffec;outline-offset:3px}
 #record{position:absolute;top:24%;left:50%;transform:translateX(-50%);font-size:14px;font-weight:800;white-space:pre;pointer-events:none;padding:6px 11px;color:#ffebcc;box-shadow:0 0 0 2px #28162b;background:#211636d9}
 #record.live{color:white;background:#b21e54ce;font-variant-numeric:tabular-nums}
 #roll{position:absolute;inset:0;width:100%;height:100%;background:none;border:none}
+#controls .weaponKeys{
+  --cell:clamp(40px,min(12.2vw,10.4vh),56px);
+  position:absolute;right:max(var(--side),env(safe-area-inset-right));bottom:calc(var(--bottom) + var(--key) + var(--gap) + 4px);
+  display:grid;grid-template-columns:var(--cell) var(--cell) calc(var(--cell)*1.28);gap:5px;
+}
+#controls .weaponKeys button{
+  height:var(--cell);font-size:clamp(12px,1.6vw,15px);font-weight:900;
+  background:#211632d9;border:1.7px solid #ffecc4;border-radius:9px;box-shadow:0 2px 0 #150b2c;
+}
+#controls .weaponKeys .shot{
+  grid-column:3;grid-row:1/3;align-self:stretch;background:#a41d4edb;
+  color:#fff4d1;font-size:clamp(15px,2vw,18px);border-color:#ff83a5;height:auto;
+}
+#controls .weaponKeys button.pressed{color:#190e30;background:#52ffde}
+#controls .waterKeys{grid-template-columns:var(--key);bottom:calc(var(--bottom) + var(--key) * 2 + 2 * var(--gap))}
+#controls [data-mode=swim] .waterKeys{bottom:calc(var(--bottom) + var(--key) + var(--gap))}
+#controls [data-mode=swim] .run,#controls [data-mode=room] .run{grid-column:2}
+@media(max-width:365px){#controls .weaponKeys{--cell:38px;gap:4px}}
+@media(max-height:375px) and (orientation:landscape){#controls{--bottom:8px;--key:47px}#controls .weaponKeys{--cell:37px}}
+#controls .deck .auxiliary{
+  position:absolute;top:0;color:var(--aqua);
+  width:clamp(32px,calc(50vw - var(--side) - 2 * var(--key) - var(--gap) - 10px),var(--key));
+}
+#controls .left .auxiliary{left:calc(100% + 7px)}
+#controls .right .auxiliary{right:calc(100% + 7px)}
+#controls .deck .mission{color:var(--night);background:var(--yellow);border-color:var(--paper)}
+#controls [data-mode=boat] .pause{margin-left:-44px}
+#controls [data-mode=boat] .waterKeys{
+  bottom:var(--bottom);left:calc(50% + 4px);right:auto;grid-template-columns:40px;
+}
+#controls [data-mode=boat] .waterKeys button{height:40px;color:var(--aqua)}
+#controls .zone.fare{
+  color:var(--night);background:var(--yellow);border:2px solid #21162d;
+  font-weight:950;font-size:clamp(11px,min(3.6vw,3.25vh),18px);letter-spacing:-.4px;
+  padding-left:8px;white-space:nowrap;
+}
+#controls .fare::before{
+  content:'';position:absolute;left:0;top:0;bottom:0;width:10%;
+  background:repeating-conic-gradient(#251d36 0 25%,transparent 0 50%) 0 0/9px 9px;
+}
+#controls .zone.fare.pressed{background:var(--aqua)}
+@media(max-width:365px){
+  #controls :is([data-mode=drive],[data-mode=boat],[data-mode=cab]){--key:clamp(37px,13.4vw,50px);--gap:7px}
+}
+@media(orientation:landscape) and (min-width:449px) and (max-width:530px){
+  #controls :is([data-mode=drive],[data-mode=boat]){--side:8px;--key:39px;--gap:6px}
+  #controls .deck .drift{font-size:10px}
+}
+#deviceRecovery:not([hidden]){position:absolute;inset:0;z-index:90;display:grid;place-items:center;background:#140e26ed;color:#faf3dd;padding:24px}
+#deviceRecovery div{max-width:408px;border:3px solid #ff5380;background:#201633;padding:24px;box-shadow:6px 6px #080818;word-break:keep-all}
+#deviceRecovery b{color:#5aeed7;font:bold 14px monospace;letter-spacing:2px}
+#deviceRecovery h2{font-size:23px;margin:10px 0}
+#deviceRecovery p{font-size:15px;line-height:1.6}
+#deviceRecovery button{margin-top:10px;background:#ffcf55;color:#1d112d;border:0;padding:12px 15px;font-weight:900}

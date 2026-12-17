@@ -77,6 +77,10 @@ function shopfront(m, lot, style, name, r, stripe, hero = false) {
     for (let i=0;i<n;i++) {
       const u=(i+.5)*span-f.length/2
       f.panel(u,.18,.035,span-.35,3.16,'shop'+((i+offset)%6),corner ? '#fff' : '#cbb8d9')
+      if (corner) {
+        const [x,,z]=f.point(u,0,.94)
+        m.atlas.shops.push({x,z,span,side:f.side,display:(i+offset)%6})
+      }
       if (corner && stripe!==null) canopy(m,f,u,2.82,span-.34,'stripe'+stripe)
       if (i) f.box(u-span/2,.08,.15,.48,groundHeight-.09,.4,s.trim)
     }
@@ -451,6 +455,7 @@ function plan(block,r) {
 export function buildBuildings(blocks) {
   const root=new Group(), solids=[]
   const atlas=createAtlas()
+  root.userData.shops=atlas.shops=[]
   for (const block of blocks) {
     const m = new BlockMesh(atlas,solids)
     const r=random(block.seed)

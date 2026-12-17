@@ -60,7 +60,16 @@ export function createCareer(save,notify,store){
   const remaining=tapes.filter(item=>!save.tapes.includes(item.index))
   let active=null,waypoint=null,results=null
   const persist=()=>store(save)
-  const deposit=amount=>{save.balance=Math.min(9999999,Math.max(0,save.balance+amount));persist()}
+  const deposit=(amount,name='주행 보너스')=>{
+    const before=save.balance
+    save.balance=Math.min(9999999,Math.max(0,before+amount))
+    if(save.log){
+      const time=save.day+'일 '+[Math.floor(save.clock/60),Math.floor(save.clock)%60].map(n=>String(n).padStart(2,'0')).join(':')
+      save.log.unshift({name,value:save.balance-before,time})
+      save.log.length=Math.min(20,save.log.length)
+    }
+    persist()
+  }
   function finish(won,reason){
     if(!active)return
     const {job,elapsed}=active
@@ -70,7 +79,7 @@ export function createCareer(save,notify,store){
       save.best[job.id]=elapsed
       if(active.trial)save.lap=active.trial.recorded
     }
-    if(won)deposit(job.reward)
+    if(won)deposit(job.reward,job.title||job.name||'거리 도전')
     results={job,won,elapsed,reason,record,completed,age:0,
       rival:won&&active.trial?{name:active.trial.name,delta:elapsed-active.trial.target}:null}
     active=null
@@ -92,7 +101,7 @@ export function createCareer(save,notify,store){
       remaining.splice(i,1)
       save.tapes.push(item.index)
       if(!remaining.length)save.owned.push('patrol')
-      deposit(180)
+      deposit(180,'카세트 발견')
       notify({text:remaining.length?'카세트 '+save.tapes.length+' / '+tapes.length+'    +$180':'전곡 수집! 인터셉터 해금',sound:'tape'})
     }
     if(waypoint && distance(p,waypoint)<6){
@@ -130,7 +139,7 @@ export function createCareer(save,notify,store){
   function escape(level){
     save.escapes++
     save.record=Math.max(save.record,level)
-    deposit(200*level)
+    deposit(200*level,'추격 탈출')
     notify({text:'따돌리기 성공    +$'+200*level,sound:'escape'})
   }
   function arrest() {

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { Batch,flat,surface,texture,paint,polygon } from './art.js'
-import { PI,TAU,random } from './world.js'
+import { PI,TAU } from './world.js'
+import { parasols,yachts } from './marine/chart.js'
 
 const ivory=0xffefd1,teal=0x36bbaa,plum=0x473050,pink=0xfe4961,gold=0xffb339,wood=0x915870
 const colors=[pink,teal,0x515cd1,gold,0xff6f31,0x35a7cb]
@@ -163,7 +164,12 @@ function buildPier(scene,b,solids){
     solids.push({x:24,z:k*6,w:.66,d:.74,h:8,thin:true})
     solids.push({x:80,z:k*10.5,w:76,d:.32,h:1.2})
   }
-  b.box(117.5,1,0,.24,.98,22,teal)
+  for(const side of [-1,1]){
+    b.box(117.5,1,side*6.63,.24,.98,8.74,teal)
+    b.box(117.5,.67,side*2.29,.29,1.31,.27,ivory)
+    b.box(117.98,.38,side*.84,.14,.93,.14,teal)
+  }
+  b.box(117.99,.21,0,.177,.087,1.8,ivory)
   const sign=new Batch()
   sign.quad([23.66,5.85,-7.7],[23.66,5.85,7.7],[23.66,8.64,7.7],[23.66,8.64,-7.7])
   sign.quad([24.37,5.85,7.7],[24.37,5.85,-7.7],[24.37,8.64,-7.7],[24.37,8.64,7.7])
@@ -185,25 +191,15 @@ function buildPier(scene,b,solids){
 }
 
 export function buildCoast(scene,solids){
-  const b=new Batch(),r=random(4002)
-  for(let j=0;j<52;j++) {
-    const z=j*15-385+r()*5
-    if(Math.abs(z)<16 || Math.abs(z-370)<12)continue
-    const x=24+r()*21
-    if (Math.abs(x-32)<3 || Math.abs(z%137)<9)continue
-    parasol(b,x,z,colors[j%colors.length])
-    if(j%3===0&&Math.abs(x+4.45-32)>=3)parasol(b,x+4.45,z+4.44,colors[(j+1)%colors.length])
-  }
+  const b=new Batch()
+  for(const {x,z,i} of parasols)parasol(b,x,z,colors[i%colors.length])
   for(const z of [-330,-197,-72,104,197,316]){
     hut(b,40,z,z===197?0x31c2c1:colors[Math.abs(z)%6])
     solids.push({x:40,z,w:4.6,d:5.1,h:5.34})
   }
   lightHouse(b,42,370)
   solids.push({x:42,z:370,w:8,d:8,h:27})
-  for(let i=0;i<24;i++) {
-    const z=-389+32*i+r()*12
-    if(Math.abs(z)>36)yacht(b,71+r()*77,z,i,.58+r()*.75)
-  }
+  for(const {x,z,i,k} of yachts)yacht(b,x,z,i,k)
   const spin=buildPier(scene,b,solids)
   scene.add(b.mesh())
   const birds=[]

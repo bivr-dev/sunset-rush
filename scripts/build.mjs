@@ -16,7 +16,7 @@ async function bundle() {
   return page
 }
 if (process.argv.includes('--serve')) {
-  const port = Number(process.env.PORT ?? 4173)
+  const port = Number(process.env.PORT ?? 4175)
   createServer(async (req, res) => {
     if (req.url.split('?')[0] !== '/') return res.writeHead(404).end()
     try {

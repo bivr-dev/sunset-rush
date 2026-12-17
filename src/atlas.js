@@ -1,13 +1,28 @@
+import {radioIsland} from './island/state.js'
+import {glyph} from './life/pixels.js'
+import {places} from './places/index.js'
 import {surface,paint,polygon} from './art.js'
-import {clamp,XS,ZS,TAU,PI,parks,distance} from './world.js'
+import {clamp,XS,ZS,TAU,PI,parks,distance,district} from './world.js'
 import {gold,cream,magenta,mint,ink,letters,label} from './letter.js'
 
 const west=-720,north=-550
+const land={heights:'#75567e',market:'#965872',downtown:'#635d90',midtown:'#816382',harbor:'#57537a',ocean:'#a56487'}
+const mapIcons={store:'shop',diner:'food',arms:'pistol',wear:'shirt',arcade:'game',club:'radio',dealer:'car',shop:'gear',
+  flat:'home',house:'home',villa:'home',bank:'bank',clinic:'meds',police:'star',pier:'fish',slip:'boat',relay:'radio'}
+export function citySymbol(place){
+  return place.symbol||mapIcons[place.id]||'pin'
+}
+export function mapSign(c,point,x,y,r,marked=false){
+  const color=marked?gold:point.tint||(point.color?'#'+point.color.toString(16).padStart(6,'0'):mint)
+  dot(c,x,y+1.5,r+2,ink)
+  dot(c,x,y,r,color)
+  glyph(c,citySymbol(point),x,y,1.39*r,ink,ink,color)
+}
 export function roadMap(solids) {
   const c=surface(2000,2200)
   c.scale(2,2)
   c.translate(-west,-north)
-  paint(c,'#493654',west,north,1000,1100)
+  paint(c,'#211837',west,north,1000,1100)
   const water=c.createLinearGradient(40,0,215,0)
   water.addColorStop(0,'#32bcbd')
   water.addColorStop(1,'#1c6590')
@@ -22,18 +37,31 @@ export function roadMap(solids) {
   for(const x of XS)for(const z of ZS) {
     if(x===0||z===384)continue
     paint(c,'#583951',x+10,z+10,76,76)
-    paint(c,'#856184',x+13,z+13,70,70)
+    const color=land[district(x+48,z+48)]
+    paint(c,color,x+13,z+13,70,70)
   }
   for(const p of parks)paint(c,['park','plaza'].includes(p.type)?'#499882':'#a67377',p.x-32,p.z-32,64,64)
   for(const b of solids) {
     if(b.w<4||b.d<4)continue
-    paint(c,'#4b344f',b.x-b.w/2,b.z-b.d/2,b.w,b.d)
-    paint(c,b.h>18?'#664462':'#694d71',b.x-b.w/2,b.z-b.d/2,b.w,b.d-2)
+    paint(c,'#291e426b',b.x-b.w/2-1,b.z-b.d/2+1,b.w,b.d)
+    paint(c,b.h>18?'#24163977':'#3b244b55',b.x-b.w/2,b.z-b.d/2,b.w,b.d-2)
+    paint(c,'#ffe7d528',b.x-b.w/2,b.z-b.d/2,b.w,1.2)
   }
   for(const sz of [23,17]){
     const col=sz===23?'#2c213f':'#ffe4bb'
     for(const x of XS)paint(c,col,x-sz/2,-384-sz/2,sz,768+sz)
     for(const z of ZS)paint(c,col,-576-sz/2,z-sz/2,576+sz,sz)
+  }
+  for(const x of XS)paint(c,'#db9c86',x-.5,-384,1,768)
+  for(const z of ZS)paint(c,'#db9c86',-576,z-.5,576,1)
+  for(let j=-367;j<377;j+=12)paint(c,'#fff9df91',43+Math.sin(j*.034)*1.3,j,3.4,1.43)
+  for(const side of [-1,1]){
+    paint(c,'#ffe2a6',49,195+side*4,20,2)
+    paint(c,'#ffe2a6',64,195+side*4,2,6)
+  }
+  for(const [x,z] of [[177,-185],[183,-157],[161,-181],[190,-189]]){
+    dot(c,x,z,6,'#a8f0c7')
+    dot(c,x,z,4,'#ffcd86')
   }
   paint(c,'#ffd6a1',6,-4,105,8)
   for(const sz of [12,14]){
@@ -53,7 +81,7 @@ export function dot(c,x,y,r,fill,edge,width=2){
     c.stroke()
   }
 }
-function playerArrow(c,x,y,turn,size){
+export function playerArrow(c,x,y,turn,size){
   c.save()
   c.translate(x,y)
   c.rotate(turn)
@@ -99,7 +127,7 @@ export function icon(c,kind,x,y,k=1) {
   }
   c.restore()
 }
-export function mapLayer(c,atlas,game,rect,scale,center,turn,radar=false) {
+export function mapLayer(c,atlas,game,rect,scale,center,turn,radar=false,options={}) {
   const {p,time,traffic,objective,waypoint}=game
   const {x,y,w,h}=rect
   const a=Math.cos(turn),b=Math.sin(turn)
@@ -114,7 +142,16 @@ export function mapLayer(c,atlas,game,rect,scale,center,turn,radar=false) {
   c.translate(-center.x,-center.z)
   c.imageSmoothingEnabled=true
   c.drawImage(atlas,west,north,1000,1100)
-  const path=game.route
+  if(game.career.save.island?.seen){
+    const {x:sx,z:sz,r}=radioIsland
+    dot(c,sx,sz,r+4,'#69cecc','#56aecc')
+    dot(c,sx,sz,r,'#f2bc84','#4dbed0')
+    dot(c,sx,sz,r-6,'#68a274','#f2bc84')
+    paint(c,'#d5b495',sx-27,sz-15,17,3)
+    paint(c,'#7d5569',sx-4,sz-6,8,5)
+    if(radar)glyph(c,'radio',sx,sz,8,mint,cream,ink,true)
+  }
+  const path=options.path||game.route
   if(path?.length){
     const draw=(size,color)=>{
       c.beginPath()
@@ -129,7 +166,12 @@ export function mapLayer(c,atlas,game,rect,scale,center,turn,radar=false) {
     draw(3.4,'#ffcd3f')
   }
   c.restore()
+  if(options.base)return
   const inside=(u,v)=>!radar||Math.hypot(u-x,v-y)<w/2+10
+  if(radar)for(const place of places){
+    const [u,v]=project(place)
+    if(Math.hypot(u-x,v-y)<w/2-3&&Math.hypot(u-x,v-y)>13.5&&distance(place,objective||waypoint||p)>5)mapSign(c,place,u,v,8.65)
+  }
   for(const item of game.tapes||[]){
     const [u,v]=project(item)
     if(inside(u,v))icon(c,'tape',u,v,radar?.86:1)
@@ -145,8 +187,20 @@ export function mapLayer(c,atlas,game,rect,scale,center,turn,radar=false) {
     }
   }
   if(p.onFoot){
-    const [u,v]=project(game.lastRide)
+    const [u,v]=project(game.lastRide?.active?game.lastRide:game.owned)
     if(inside(u,v))icon(c,'car',u,v,1)
+  }
+  if(game.life){
+    for(const npc of game.life.people||[]){
+      if(npc.role==='civilian'||!npc.hp)continue
+      const [u,v]=project(npc)
+      if(inside(u,v))dot(c,u,v,npc.alerted?5:3,npc.role==='gang'?magenta:'#50adff',ink,1.8)
+    }
+    for(const pt of [game.life.response?.helicopter,game.life.response?.roadblock,game.life.events?.current]){
+      if(!pt)continue
+      const [u,v]=project(pt)
+      if(inside(u,v))dot(c,u,v,7,pt===game.life.events?.current?mint:magenta,cream,2)
+    }
   }
   const ghost=game.career?.active?.trial?.ghost
   if(ghost){

@@ -1,10 +1,7 @@
-export const STATIONS = [
-  {name:'AZURE FM',frequency:'96.4',title:'Velvet Coast'},
-  {name:'RUSH FM',frequency:'102.7',title:'Carbon Lights'},
-  {name:'BAY FM',frequency:'88.3',title:'Poolside'},
-]
+import {stations,scores,cues,scoreCue} from './cues.js'
 
-export const TEMPOS = [120,144,96,80]
+export const STATIONS=stations
+export const TEMPOS=scores.map(song=>song.tempo)
 
 // Bass roots and compact keyboard voicings. Each row lasts one bar.
 const velvet = [
@@ -176,5 +173,6 @@ export function stepScore(station,step,note,drum){
   if(station===0)synthpop(bar,t,note,drum)
   if(station===1)breaks(bar,t,note,drum)
   if(station===2)funk(bar,t,note,drum)
-  if(station===3)signoff(bar,t,note,drum)
+  if(station===cues.ending)signoff(bar,t,note,drum)
+  else if(station>=3)scoreCue(station,step,note,drum)
 }

@@ -1,3 +1,5 @@
+import {drawCast} from './faces.js'
+
 const size=80, cache=new Map()
 const ink=0x140f2c,paper=0xfff7dd,white=0xfffdfa
 const gold=0xffb137,lightGold=0xffec77,metal=0xa35042
@@ -388,7 +390,7 @@ export function portrait(id,frame='idle'){
   if(!cache.has(key)){
     const art=sprite()
     if(id==='rio')rio(art,frame)
-    else nova(art,frame)
+    else if(!drawCast(id,art,frame))nova(art,frame)
     cache.set(key,art.canvas())
   }
   return cache.get(key)

@@ -1,3 +1,4 @@
+import {damagePose} from './action/body.js'
 import {makeCar} from './cars.js'
 import {elevation} from './world.js'
 
@@ -7,12 +8,13 @@ export function motorpool(scene) {
     for(const val of rigs.values())val.root.visible=false
     for(const car of cars){
       const dx=car.x-focus.x,dz=car.z-focus.z
-      if(!car.active||dx*dx+dz*dz>220*220)continue
+      if(!car.active||car.kind==='bike'||car.kind==='boat'||car.kind==='firetruck'||car.kind==='ambulance'||dx*dx+dz*dz>220*220)continue
       const key=car.id
       let rig=rigs.get(key)
-      if(!rig||rig.kind!==car.kind||rig.paint!==car.paint){
+      if(!rig||rig.kind!==car.kind||rig.paint!==car.paint||rig.kit!==car.kit){
         if(rig)scene.remove(rig.root)
-        rig=makeCar(car.kind,car.paint)
+        rig=makeCar(car.kind,car.paint,car.kit)
+        rig.kit=car.kit
         rig.paint=car.paint
         rig.kind=car.kind
         rigs.set(key,rig)
@@ -27,6 +29,7 @@ export function motorpool(scene) {
       rig.shadow.position.y=.019-(car.height||0)/Math.cos(pitch)
       rig.shadow.scale.x=1+(car.height||0)*.06
       rig.pose(car.speed,car.steer,car.brake,time,car.lights)
+      damagePose(rig,car,time)
     }
   }
 }

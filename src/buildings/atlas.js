@@ -104,7 +104,62 @@ function painter(ctx, w, h, seed) {
       })
     }
   }
-  return { ctx, w, h, rnd, int, rect, line, text }
+  return { ctx, w, h, seed, rnd, int, rect, line, text }
+}
+
+// The facade material is opaque after its alpha cutoff. Preserve a window
+// stencil in that unused range, leaving opaque blinds and frames over it.
+function windowMask(p,x,y,w,h,television=false){
+  p.ctx.save()
+  p.ctx.globalCompositeOperation='destination-out'
+  p.rect(x,y,w,h,television?'rgba(0,0,0,.47)':'rgba(0,0,0,.24)')
+  p.ctx.restore()
+}
+
+function apartment(p,x,y,w,h,palette){
+  const lot=(p.seed*31+Math.round(x)*53+y*17)%43
+  if(palette!==3&&lot>10)return
+  windowMask(p,x+1,y+1,w-1,h-1,lot%5===2)
+  if(h<16)return
+  const {rect}=p
+  const side=lot%2?x+2:x+w-10,base=y+h
+  const muted='#452e53'
+  // Indoor silhouettes sit behind the mullions, sun shades and balcony rails.
+  switch(lot%5){
+    case 0:
+      rect(side+3,base-9,1,8,muted)
+      rect(side+1,base-11,5,4,'#f9ba84')
+      rect(side,base-9,7,2,'#ffe3a2')
+      rect(side,base-7,7,1,'#fffada')
+      rect(side+1,base-2,6,2,muted)
+      break
+    case 1:
+      rect(side+3,base-9,1,7,muted)
+      rect(side+2,base-12,2,5,'#1a5962')
+      rect(side,base-9,3,3,'#23435a')
+      rect(side+4,base-8,3,3,'#187068')
+      rect(side+1,base-4,5,4,'#763858')
+      rect(side,base-5,7,1,'#bf605c')
+      break
+    case 2:
+      rect(side,base-8,8,8,muted)
+      rect(side+1,base-7,6,4,'#85d7df')
+      rect(side+1,base-5,6,1,'#f7faf4')
+      rect(side+5,base-2,1,1,'#fa9058')
+      break
+    case 3:
+      rect(x+1,y+1,4,h-1,'#724662')
+      rect(x+1,y+1,1,h-1,'#c8807f')
+      rect(x+w-4,y+1,4,h-1,'#8d4b65')
+      rect(x+w-3,y+1,1,h-1,'#db7d70')
+      break
+    case 4:
+      rect(side+1,base-9,5,9,muted)
+      rect(side+2,base-13,3,4,muted)
+      rect(side+1,base-12,5,2,muted)
+      rect(side,base-8,7,4,muted)
+      break
+  }
 }
 
 const panes = [
@@ -140,6 +195,7 @@ function glass(p, x, y, w, h, palette) {
   }
   rect(x,y,w,2,'#1b174f66')
   rect(x,y,1,h,'#1e204b77')
+  if(p.h===144)apartment(p,x,y,w,h,palette)
 }
 
 function facade(p, s, variant) {
@@ -239,6 +295,7 @@ function shop(p, n) {
       rect(x+4,19,24,41,'#3b5079')
       rect(x+4,20,24,10,'#756795')
       rect(x+4,30,24,9,'#aa708d')
+      windowMask(p,x+4,20,24,30)
       rect(x+4,50,24,3,'#293053')
       rect(x+(i === 2 ? 25 : 6),37,2,9,'#ffeca6')
       if (i === 2) {
@@ -246,16 +303,41 @@ function shop(p, n) {
         text('OPEN', x+16, 28, 1, 1, '#ff8aaa')
       }
     } else {
+      windowMask(p,x+3,21,26,35)
       if (n % 3 === 0) {
         for (let y = 33; y<58; y+=8) {
           for (let u=4; u<28; u+=4) rect(x + u, y - int(2), 3, 5, [glow,'#f9c984','#eb7790','#6dcfc4'][int(4)])
           rect(x+3,y+5,26,2,'#131930')
+          for(let u=4;u<28;u+=4)rect(x+u,y+1,2,1,'#ffebba')
         }
+        rect(x+7,23,18,7,'#562a58')
+        rect(x+8,24,16,1,'#ffe99c')
+        rect(x+10,26,12,1,'#ff7289')
+        rect(x+9,28,14,1,'#ffc996')
       } else if (n % 3 === 1) {
         const t = 21 + int(7)
         rect(x+5,t,20,25,glow)
         rect(x+7,t+2,16,21,'#26265a')
-        rect(x+10,t+6,10,10,'#ee6a75')
+        if(i%2===0){
+          // Record sleeve.
+          for(let j=-6;j<=6;j++){
+            const half=Math.floor(Math.sqrt(40-j*j))
+            rect(x+15-half,t+10+j,1+2*half,1,j%3?'#764876':'#ab6082')
+          }
+          rect(x+13,t+8,5,5,'#f66985')
+          rect(x+15,t+10,1,1,'#fff1a9')
+          rect(x+12,t+5,4,1,'#fbd6cb')
+          rect(x+19,t+13,2,1,'#ed949d')
+        }else{
+          // A striped sunset over the waves.
+          rect(x+9,t+6,12,10,'#bd4064')
+          rect(x+11,t+4,8,12,'#ff7561')
+          rect(x+13,t+3,4,3,'#ffc768')
+          rect(x+9,t+7,12,2,'#ffaa62')
+          for(let j=0;j<3;j++)rect(x+8,t+10+2*j,14,1,'#26265a')
+          rect(x+8,t+16,8,1,'#68e2ee')
+          rect(x+14,t+17,8,1,'#51aac6')
+        }
         rect(x+8,t+19,14,1,glow)
         rect(x+8,t+21,10,1,glow)
       } else {
@@ -265,6 +347,15 @@ function shop(p, n) {
         rect(x+3,48,26,2,'#ffbc7e')
         rect(x+12,50,6,10,frame)
         rect(x+5,42,5,6,'#d15875')
+        rect(x+4,42,7,1,'#ffd176')
+        rect(x+6,44,3,2,'#ffe1b8')
+        rect(x+18,45,8,2,'#ffc169')
+        rect(x+16,47,11,1,'#ffedd3')
+        rect(x+18,43,8,2,'#df7757')
+        rect(x+19,42,6,1,'#ffbd76')
+        rect(x+16,44,11,1,'#a4d56a')
+        rect(x+21,35,1,4,'#fff8e3')
+        rect(x+23,37,1,3,'#f9e0e2')
       }
       if (rnd() < .5) rect(x+3,18,4,40,'#ffeedc39')
       rect(x+2,56,28,7,frame)
@@ -536,6 +627,7 @@ export function createAtlas() {
   const ctx = canvas?.getContext('2d', { willReadFrequently: true })
   const tile = canvas && document.createElement('canvas')
   let x = 0, y = 0, row = 0, seed = 2849
+  let apartmentFloor=1,retailFloor=1
   const tiles = {}
   for (const { name, w, h, draw } of jobs) {
     if (x+w+2*gutter>size) { x=0; y+=row; row=0 }
@@ -557,7 +649,9 @@ export function createAtlas() {
     }
     const l=left/size, r=(left+w)/size, b=1-(top+h)/size, t=1-top/size
     tiles[name]=[l,b,r,b,r,t,l,t]
+    if(name.startsWith('shop'))retailFloor=Math.min(retailFloor,b)
     if (h===144) {
+      apartmentFloor=Math.min(apartmentFloor,b)
       for (const n of [1,2]) {
         const low=t-(t-b)*n/3
         tiles[name+":"+n]=[l,low,r,low,r,t,l,t]
@@ -573,5 +667,32 @@ export function createAtlas() {
     map.minFilter=THREE.NearestMipmapLinearFilter
     map.anisotropy=4
   }
-  return { tiles, material:new THREE.MeshBasicMaterial({ map, vertexColors:true, alphaTest:.34 }) }
+  const material=new THREE.MeshBasicMaterial({ map, vertexColors:true, alphaTest:.34 })
+  if(map){
+    const lights=new THREE.Vector4(0,0,apartmentFloor,retailFloor)
+    material.onBeforeRender=(_,scene)=>{
+      lights.x=scene.userData.cityDusk||0
+      lights.y=scene.userData.cityTime||0
+    }
+    material.onBeforeCompile=shader=>{
+      shader.uniforms.windowLights={value:lights}
+      shader.fragmentShader='uniform vec4 windowLights;\n'+shader.fragmentShader.replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+        if(windowLights.x>.001&&diffuseColor.a<.978&&vMapUv.y>=windowLights.w){
+          float mask=smoothstep(.034,.218,1.-diffuseColor.a);
+          vec3 ink=diffuseColor.rgb;
+          if(vMapUv.y>=windowLights.z){
+            float tv=1.-smoothstep(.56,.67,diffuseColor.a);
+            float flicker=.93+.07*sin(windowLights.y*2.8);
+            vec3 light=mix(vec3(1.08,.57,.21),vec3(.24,.79,1.)*flicker,tv);
+            diffuseColor.rgb=mix(ink,light*(.74+ink*.51),mask*windowLights.x);
+          }else{
+            vec3 light=vec3(.17,.081,.11)+ink*vec3(1.83,1.35,1.17);
+            diffuseColor.rgb=mix(ink,light,mask*windowLights.x);
+          }
+        }`)
+    }
+  }
+  return { tiles, material }
 }

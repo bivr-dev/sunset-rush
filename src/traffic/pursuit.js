@@ -1,14 +1,16 @@
 import { streetGuide } from './navigation.js'
 import { angleDelta, clamp } from '../world.js'
+import { createSearch } from './search.js'
 
 const flank = [0, -1.3, 1.3, -2.45, 2.45]
 
-function dispatch(unit, index, player, xs, zs, cars, map) {
+function dispatch(unit, index, player, xs, zs, cars, map, parked) {
   let best = Infinity
   let spawn
   function consider(x, z, yaw, score) {
     if (score >= best || Math.hypot(x - player.x, z - player.z) < 26) return
     if (cars.some(c => c.active && Math.hypot(x - c.x, z - c.z) < 6)) return
+    if (parked?.some(c=>c.active&&Math.hypot(x-c.x,z-c.z)<6))return
     if (!map.clear({ x, z }, x, z, 2.5)) return
     best = score
     spawn = { x, z, yaw }
@@ -87,16 +89,29 @@ function advance(car, cars, map, ds) {
 
 export function createPursuit({ xs, zs, solids, patrols, cars }) {
   const map = streetGuide(xs, zs, solids)
+  const search=createSearch(map,cars)
   let heat = 0, escape = 0, busted = 0, time = 0, reinforcement = 0
+  let lastIncident=-Infinity
 
-  function provoke(level) {
+  function provoke(level,source) {
+    if(level>=3&&source!==undefined){
+      const elapsed=time-lastIncident
+      if(heat>=3&&elapsed>=1.5&&elapsed<22)level=Math.max(level,heat+1)
+      if(elapsed>=1.5)lastIncident=time
+    }
     heat = Math.max(heat, clamp(Math.round(level), 1, patrols.length))
     escape = 0
+    search.report(source)
   }
 
   function clear() {
     heat = escape = busted = reinforcement = 0
-    for (const car of patrols) car.active = car.lights = false
+    lastIncident=-Infinity
+    search.clear()
+    for (const car of patrols) {
+      car.lights=false
+      if(!car.wreck&&!car.burning)car.active=false
+    }
   }
 
   function chase(car, player, i, dt) {
@@ -140,26 +155,32 @@ export function createPursuit({ xs, zs, solids, patrols, cars }) {
     return distance
   }
 
-  function step(dt, player) {
+  function step(dt, player, life, parked) {
     if (!heat || busted >= 1) return
     time += dt
     reinforcement -= dt
-    let close = false
-    let seen = false
+    const sight=life?search.update(dt,player,life,heat,parked):null
+    let close = sight?.close||false
+    let seen = sight?.visible||false
     for (let i = 0; i < heat; i++) {
       const car = patrols[i]
-      if (!car.active && reinforcement <= 0 && dispatch(car, i, player, xs, zs, cars, map)) reinforcement = 1.25
+      if (car.burning||car.wreck||car.hold>0)continue
+      if (!car.active && reinforcement <= 0 && dispatch(car, i, sight?.lead??player, xs, zs, cars, map, life?parked:null)) reinforcement = 1.25
       if (!car.active) continue
-      const distance = chase(car, player, i, dt)
+      const target=sight&&!seen?search.sector(car,i):player
+      const distance = chase(car, target, i, dt)
+      if(life)continue
       if (distance > 54 + heat * 5) continue
       if (!map.clear(car, player.x, player.z)) continue
       seen = true
       if (distance < (player.onFoot ? 3.7 : 5.05) && Math.abs(player.speed) < 5.5) close = true
     }
     busted = clamp(busted + dt * (close ? 1 / (2.3 - .12 * heat) : -.95), 0, 1)
-    escape = clamp(escape + dt * (seen ? -.58 : 1 / (4.8 + heat * .45)), 0, 1)
+    const duration=life?5.4+heat*.94:4.8+heat*.45
+    escape = clamp(escape + dt * (seen ? -.58 : (sight?.escapeSpeed??1)/duration), 0, 1)
     if (escape >= 1) clear()
   }
 
-  return { step, provoke, clear, get heat() { return heat }, get escape() { return escape }, get busted() { return busted } }
+  return {step,provoke,clear,get heat(){return heat},get escape(){return escape},get busted(){return busted},
+    get searching(){return search.searching},get lastSeen(){return search.last}}
 }

@@ -128,6 +128,7 @@ function plate(m,y,z,label) {
 }
 
 const wheelStyles = {
+  solar: {z:1.44, rear:1.565, x:.945, radius:.35, width:.334, spokes:7, rim:.258},
   comet: {z:1.42, rear:1.723, x:.938, radius:.345, width:.338, spokes:5, rim:.243},
   sedan: {z:1.43, x:.883, radius:.342, width:.244, spokes:8, rim:.212},
   classic: {z:1.51, x:.954, radius:.357, width:.252, spokes:10, rim:.21, whitewall:true},
@@ -733,7 +734,74 @@ function lightbar(body) {
   }
 }
 
+// Solar 96. Twin horizontal intakes, wraparound canopy, a six-lens tail lamp
+// strip and painted rear fins are carried through to the dealership model.
+function solar(m,brakes,p){
+  const dark=finish(0x241d39),rose=finish(0xfb3663),ice=0x7effec
+  const body=[
+    [-2.37,.836,.513,.546],[-2.119,1.016,.648,.681],[-1.67,1.087,.792,.835],
+    [-1.403,1.097,.837,.873],[-1.013,1.044,.808,.846],[-.42,1.009,.803,.839],
+    [.462,1.026,.828,.87],[1.02,1.084,.866,.938],[1.44,1.119,.892,.966],
+    [1.749,1.121,.888,.962],[2.124,1.083,.863,.925],[2.329,1.021,.812,.89]]
+  hull(m,body,p,wheelStyles.solar)
+  cabin(m,p,{front:[-1.203,.845,.945],frontTop:[-.336,1.315,.72],
+    rearTop:[.59,1.331,.733],rear:[1.373,.963,.878],split:.47,roof:dark})
+  m.box(0,.226,-2.318,1.89,.088,.241,dark)
+  m.face(0,.32,-2.381,1.71,.18,ink)
+  m.face(0,.293,-2.39,1.4,.017,ice)
+  m.box(0,.526,2.305,2.07,.228,.186,dark)
+  m.box(0,.763,2.325,1.965,.204,.082,dark)
+  m.face(0,.778,2.37,1.954,.024,0xc51645)
+  brakes.face(0,.778,2.38,1.958,.035,0xff9b6a)
+  for(let i=0;i<6;i++){
+    // Recessed rear window louvers
+    const z=.645+i*.126,y=1.322-i*.059
+    m.box(0,y,z,1.37+i*.058,.029,.078,dark)
+    m.face(0,y+.006,z+.041,1.33+i*.058,.011,0x727081)
+  }
+  m.box(0,1.347,.185,.624,.066,.383,dark)
+  m.face(0,1.35,-.009,.533,.039,ink)
+  for(const s of sides){
+    m.box(.196*s,.514,-2.34,.147,.044,.099,p)
+    m.box(.628*s,.705,-1.965,.449,.144,.227,p)
+    m.face(.628*s,.691,-2.082,.421,.129,ink)
+    m.face(.621*s,.702,-2.086,.373,.073,0xffed9d,white)
+    m.box(.656*s,.445,-2.377,.463,.058,.065,ivory)
+    m.box(.948*s,.328,-2.243,.094,.18,.324,p)
+    m.top(.208*s,1.39,.185,.122,.302,0x564766)
+    m.side(s*1.015,.635,-.292,1.224,.269,p.dark,p.mid)
+    m.side(s*1.027,.768,-.36,1.23,.028,p.gleam)
+    m.box(1.057*s,.463,.621,.064,.374,.849,dark)
+    m.box(1.032*s,.236,.036,.153,.137,2.193,dark)
+    m.side(1.111*s,.246,.036,2.181,.039,ice)
+    for(let i=0;i<3;i++)m.side(1.092*s,.375+i*.111,.59,.76,.038,p.base)
+    m.box(.913*s,.908,-.666,.274,.08,.119,dark)
+    m.box(1.094*s,.922,-.662,.245,.131,.17,p)
+    m.face(1.105*s,.932,-.572,.174,.079,glass)
+    m.box(.91*s,.953,2.025,.108,.291,.336,p)
+    m.box(.987*s,1.137,2.105,.054,.203,.363,p)
+    m.box(.61*s,.25,2.263,.64,.137,.274,dark)
+    for(let i=0;i<3;i++){
+      const x=s*(.428+.191*i)
+      m.box(x,.75,2.374,.156,.143,.039,rose)
+      m.face(x,.752,2.396,.103,.082,0xbd2341)
+      m.face(x,.787,2.398,.094,.015,0xffc5a4)
+      brakes.face(x,.75,2.402,.147,.105,0xff444f,0xffcf90)
+      const pipe=s*(.453+.16*i)
+      m.box(pipe,.254,2.348,.144,.12,.187,chrome)
+      m.face(pipe,.254,2.447,.099,.075,ink)
+    }
+    m.face(s*.743,.489,2.402,.499,.035,0xff475b)
+    m.box(.18*s,.937,1.88,.16,.045,.558,dark)
+  }
+  m.box(0,1.126,2.081,2.037,.083,.273,dark)
+  m.box(0,1.171,2.117,2.046,.029,.179,p)
+  m.face(0,1.174,2.208,1.953,.025,ice)
+  plate(m,.523,2.409,'SR96')
+}
+
 const models = {
+  solar: {build:solar,wheel:wheelStyles.solar,paint:0xffa94a},
   sedan: {build:sedan,wheel:wheelStyles.sedan,paint:0x419fd6},
   taxi: {build:sedan,wheel:wheelStyles.sedan,paint:0xffbe27},
   patrol: {build:sedan,wheel:wheelStyles.sedan,paint:0xf8f5ec},
@@ -744,28 +812,87 @@ const models = {
 const wheelGeometry = new Map()
 const bodyGeometry = new Map()
 
-function carParts(kind, paint) {
+function addPackage(m,kind,kit,paint){
+  if(kit==='base')return
+  const van=kind==='van',gt=kind==='comet'||kind==='solar',old=kind==='classic'
+  const z=old?2.43:gt?2.36:2.32
+  const width=gt?1.04:old?1.065:van?1.03:1
+  const skirt=van?.34:.245
+  const accent=kit==='rocket'?0x57eaff:kit==='coast'?0xffb33e:kit==='guard'?0xc6c6c3:0xff5284
+  const steel=finish(0x544e62)
+  const tint=finish(accent)
+  for(const s of sides){
+    m.box(s*width,skirt,0,.099,.149,1.87,steel)
+    m.box(s*(width+.051),skirt+.02,0,.016,.039,1.77,accent)
+    if(kit==='guard'){
+      for(let i=-1;i<2;i++){
+        m.box(s*width,.578,.53*i,.106,.48,.50,steel)
+        m.box(s*(width+.057),.698,.53*i,.012,.031,.336,silver)
+      }
+      m.box(.709*s,.554,z,.148,.694,.185,steel)
+      m.box(.709*s,.52,-z+.01,.145,.657,.246,steel)
+    }
+    if(kit==='coast'){
+      m.box(.837*s,.225,1.891,.315,.287,.069,tint)
+      const roof=van?2.15:gt?1.25:old?1.417:1.44
+      if(!gt){
+        m.box(s*.53,roof-.07,-.55,.065,.305,.054,steel)
+        m.box(s*.53,roof+.077,-.56,.23,.087,.093,accent)
+      }
+      m.box(s*.29,.66,-z-.058,.313,.248,.117,steel)
+      m.box(s*.29,.66,-z-.123,.277,.193,.029,0xffea89)
+    }
+    if(kit==='rocket'){
+      for(let j=0;j<2;j++){
+        const x=(.514+j*.205)*s
+        m.box(x,.275,z-.051,.184,.17,.35,steel)
+        m.box(x,.275,z+.129,.159,.152,.024,ink)
+        m.box(x,.275,z+.147,.113,.102,.018,0x1b68f5)
+        m.box(x,.275,z+.159,.067,.051,.019,0xb6ffff)
+      }
+    }
+  }
+  if(kit==='guard'){
+    m.box(0,.731,-z-.064,1.52,.105,.147,steel)
+    for(const s of sides){
+      m.box(0,.4,s*z,2.127,.184,.203,steel)
+      m.box(0,.455,s*(z+.106),2.062,.034,.014,0xa5aab5)
+    }
+  }else if(kit==='rocket'||kit==='slide'){
+    const y=(van?2.105:gt?1.169:old?.884:.939)+(kit==='slide'?.424:.246)
+    for(const s of sides){
+      m.box(s*.624,y-.21,z-.21,.068,.416,.113,steel)
+      m.box(s*1.039,y,z-.159,.059,.199,.402,tint)
+      m.box(s*1.04,y+.095,z-.153,.061,.016,.4,ink)
+    }
+    m.box(0,y,z-.178,2.095,.078,.314,finish(paint))
+    m.box(0,y+.049,z-.034,2.096,.036,.056,accent)
+  }else m.box(0,.309,z,.565,.066,.203,accent)
+}
+
+function carParts(kind, paint,kit) {
   const model = models[kind]
-  const key = kind+'-'+paint
+  const key = kind+'-'+paint+'-'+kit
   if (!bodyGeometry.has(key)) {
     const body = new Panels(), brake = new Panels()
     model.build(body, brake, finish(paint),kind)
+    addPackage(body,kind,kit,paint)
     bodyGeometry.set(key,{shell:body.geometry(),lamps:brake.geometry()})
   }
   if (!wheelGeometry.has(model.wheel)) wheelGeometry.set(model.wheel,tire(model.wheel))
   return bodyGeometry.get(key)
 }
 
-export function makeCar(kind, paint=models[kind].paint) {
+export function makeCar(kind, paint=models[kind].paint,kit='base') {
   const {wheel} = models[kind]
-  const {shell,lamps} = carParts(kind,paint)
+  const {shell,lamps} = carParts(kind,paint,kit)
   const root=new Group()
   const shadow=new Mesh(shadowPlane,shadowMaterial)
   shadow.position.set(-.02,.019,.03)
   shadow.scale.y = kind==='comet' ? .90 : .95
   const body = new Mesh(shell,lacquer)
   const flash = kind==='patrol' ? lightbar(body) : null
-  const tails=kind==='comet' ? sides.map(s=>lightSprite(body,tailHalo,.635*s,.686,2.355,1.21,.54)) : null
+  const tails=kind==='comet'||kind==='solar' ? sides.map(s=>lightSprite(body,tailHalo,.635*s,.686,2.355,1.21,.54)) : null
   const brakeLights=new Mesh(lamps,lacquer)
   body.add(brakeLights)
   root.add(shadow,body)
