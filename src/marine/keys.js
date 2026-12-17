@@ -51,7 +51,7 @@ export function tuft(s,x,z){
   }
 }
 
-function cache(s,o,index,save){
+export function cache(s,o,index,save){
   const {x,z}=o.cache,{box}=s
   const gold=0xffc133
   box(x,.231,z,1.14,.532,.762,wood)
@@ -82,7 +82,7 @@ function cache(s,o,index,save){
     }
   })
 }
-function tower(s,o,save){
+export function tower(s,o,save){
   const {x,z}=o,{post,box,beam,panel,glow}=s
   const base=(y,r,h,r2,col,n=12)=>post(x,y,z,r,h,col,r2,n)
   base(.231,3.687,.676,3.5,0x654254)

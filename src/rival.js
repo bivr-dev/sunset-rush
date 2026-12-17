@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {modernEffects} from './modern/action/link.js'
 import {surface,paint,texture,polygon} from './art.js'
 import {letters,mint,ink} from './letter.js'
 import {makeCar} from './cars.js'
@@ -61,15 +62,20 @@ export function showRival(scene){
     if(!ghost)return
     const gap=distance(ghost,p)
     if(gap<2.9||gap>124)return
-    if(rig?.kind!==ghost.kind)load(ghost.kind)
+    const modern=modernEffects(scene)
     const {x,z,yaw,height,speed}=ghost
     const alpha=clamp((gap-2.9)/3.7)*clamp((124-gap)/32)
-    ghostInk.uniforms.strength.value=alpha
-    ghostInk.uniforms.t.value=time
-    rig.root.visible=true
-    rig.root.position.set(x,elevation(x,z)+height,z)
-    rig.root.rotation.y=-yaw
-    rig.pose(speed,0,false,time,false)
+    const y=elevation(x,z)+height
+    if(modern)modern.rival(ghost,y,alpha,time)
+    else{
+      if(rig?.kind!==ghost.kind)load(ghost.kind)
+      ghostInk.uniforms.strength.value=alpha
+      ghostInk.uniforms.t.value=time
+      rig.root.visible=true
+      rig.root.position.set(x,y,z)
+      rig.root.rotation.y=-yaw
+      rig.pose(speed,0,false,time,false)
+    }
     if(clean||gap>76)return
     if(!marks.has(trial.name)){
       const plate=nameplate(trial.name)
@@ -78,7 +84,7 @@ export function showRival(scene){
     }
     flag=marks.get(trial.name)
     flag.visible=true
-    flag.position.set(x,rig.root.position.y+2.46,z)
+    flag.position.set(x,y+2.46,z)
     const width=clamp((gap+6)*.13,1.95,4.8)
     flag.scale.set(width,width*31/83,1)
     flag.material.opacity=alpha

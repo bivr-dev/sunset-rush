@@ -104,7 +104,7 @@ export function identity(i,area,job,random) {
     nightOwl:random()<.18,scale:.894+random()*.14,pace:profession==='runner'?2.7:1.05+random()*.54,
     wait:random()*13+5,phase:random()*TAU}
 }
-export function neighbors(add){
+export function neighbors(add,coastDrive=false){
   const r=random(41012)
   let i=0
   function populate(x,z,w,d,count,area=district(x,z),jobs=[]) {
@@ -130,4 +130,13 @@ export function neighbors(add){
   for(const p of parks.filter(p=>p.type==='park'||p.type==='plaza'))
     populate(p.x,p.z,63,63,4,district(p.x,p.z),['gardener','artist','runner','photographer'])
   populate(74,4.1,72,3.7,7,'ocean',['angler','tourist','angler','guard','dancer','photographer','bartender'])
+  if(coastDrive){
+    // The optional beach start runs the evening boardwalk crowd through the
+    // regular society simulation in both eras, including witnesses and rescue.
+    for(const z of ZS.slice(0,-1)){
+      populate(12.73,z+48,1.21,74,5,'ocean',['tourist','radio','rescue','courier','artist'])
+      populate(21.1,z+48,1.44,63,4,'ocean',['tourist','vendor','photographer','guard'])
+      if(Math.abs(z+48)>49)populate(47.83,z+48,1.04,70,2,'ocean',['rescue','angler'])
+    }
+  }
 }

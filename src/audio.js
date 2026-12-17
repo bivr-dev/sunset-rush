@@ -2,6 +2,7 @@ import {STATIONS} from './audio/score.js'
 import {RATE,mixShots,sample} from './audio/samples.js'
 import {createMusic} from './audio/music.js'
 import {createDrive} from './audio/drive.js'
+import {createFuture} from './audio/future.js'
 import {createAmbience,surfaceEvent} from './audio/ambience.js'
 
 export {STATIONS}
@@ -26,7 +27,8 @@ function createMixer(){
   }
   const drive=createDrive(sound)
   const ambience=createAmbience(sound)
-  return (out,state,events,lead=0)=>{
+  const future=createFuture()
+  const mix=(out,state,events,lead=0)=>{
     const count=out.length
     out.fill(0)
     music(out,state,lead)
@@ -42,6 +44,7 @@ function createMixer(){
     }
     ambience(state,count)
     drive(out,count,state)
+    future.mix(out,state,duck)
     mixShots(shots,out,0,count)
     const volume=state.muted?0:Number.isFinite(state.volume)?Math.max(0,Math.min(1,state.volume)):1
     for(let i=0;i<count;i++){
@@ -50,6 +53,8 @@ function createMixer(){
       out[i]=y*gain/Math.sqrt(1+1.27*y*y)
     }
   }
+  mix.resetFuture=future.reset
+  return mix
 }
 
 // Frames are ordered by presentation time. Round positions, not frame lengths.
@@ -70,7 +75,7 @@ export function createAudio(){
   let context,master,fill,timer,paused=false,head=0
   let ahead=.05,warm=0
   let state={station:-1,onFoot:true}
-  let muted=false
+  let muted=false,active=false
   const events=[]
   const cache=['step','coin','pistol','smg','shotgun','silver','enemyShot','punch','punchHit','blast',
     'reload','fireStart','siren','gull','pass','scanner','splash','thunder','harbor','djKick','djHat']
@@ -100,10 +105,11 @@ export function createAudio(){
   }
 
   function sync(){
-    if(!context)return
+    if(!active||!context)return
     const silent=paused||state.muted
     master.gain.setTargetAtTime(silent?0:1,context.currentTime,.006)
     if(silent){
+      fill.resetFuture()
       clearInterval(timer)
       timer=null
       events.length=0
@@ -113,7 +119,7 @@ export function createAudio(){
     }
   }
 
-  function unlock(){
+  function prepare(){
     const Audio=globalThis.AudioContext||globalThis.webkitAudioContext
     if(!Audio)return
     if(!context){
@@ -125,13 +131,20 @@ export function createAudio(){
       master=context.createGain()
       master.connect(context.destination)
       fill=createMixer()
+    }
+  }
+  function unlock(){
+    if(!context)prepare()
+    if(!context)return
+    if(!active){
+      active=true
       sync()
     }
     if(context.state!=='running')context.resume().then(pump).catch(()=>{})
   }
 
   return {
-    unlock,
+    prepare,unlock,
     capture(){
       if(!context||!context.createMediaStreamDestination)return
       const out=context.createMediaStreamDestination()
@@ -146,7 +159,7 @@ export function createAudio(){
       }
     },
     effect(name){
-      if(!context||paused||state.muted||events.length>=24)return
+      if(!active||!context||paused||state.muted||events.length>=24)return
       events.push(name)
       // Entering a new room or toggling weather can compile a new shader.
       // Queue the transition sound before the renderer takes the main thread.

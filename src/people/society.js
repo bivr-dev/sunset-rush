@@ -93,7 +93,7 @@ export function createSociety(game,notify=()=>{}){
       n.friend=true
       set(n,'meet',12)
     }
-  })
+  },!!life?.settings?.coastDrive)
   function releasePartner(){
     if(!pickupRoute)return
     const n=partner

@@ -1,6 +1,7 @@
 import {PI,TAU,clamp,elevation} from '../world.js'
 import {floorAt} from './trace.js'
 import {particleBatch} from './batch.js'
+import {modernEffects} from '../modern/action/link.js'
 
 const ivory=0xfffeed,lemon=0xffeb69,amber=0xffa632,orange=0xff561d,red=0xe02f27
 const gold=0xe99835,magenta=0xfb4679,steel=0x635673,coal=0x291f36
@@ -44,7 +45,7 @@ function muzzle(fx,e){
   const side=.16+t*1.58,forward=-.48+t*.21
   const h=y+1.68*t-7.6*t*t-floor
   fx.box(x+c*side+s*forward,floor+Math.max(.025,h,-.19*h-.82*h*h),z+s*side-c*forward,
-    e.gun==='shotgun'?red:gold,.046,.106,.046,t*18)
+    e.gun==='shotgun'?red:gold,.046,.106,.046,t*18,false,'case')
 }
 
 function sparks(fx,e,n,size,metal){
@@ -136,7 +137,7 @@ function engine(fx,car,time){
     const u=(t*1.35+i*.24)%1
     const a=i*2.36
     fx.box(x+Math.cos(a)*(.41+u)+u*u*1.35,y+u*3*k,z+Math.sin(a)*.86,
-      i%2?lemon:orange,.037,.14*(1-u),.03,i)
+      i%2?lemon:orange,.037,.14*(1-u),.03,i,false,'ember')
   }
 }
 
@@ -169,7 +170,7 @@ function detonate(fx,e){
       for(let i=0;i<30;i++){
         const a=i*TAU/30,b=a+.163
         fx.line(x+Math.sin(a)*d,h,z+Math.cos(a)*d,x+Math.sin(b)*d,h,z+Math.cos(b)*d,
-          i%3?amber:lemon,width)
+          i%3?amber:lemon,width,'shock')
       }
     }
   }
@@ -183,7 +184,7 @@ function detonate(fx,e){
     const size=(.077+.177*flicker(i+307))*(1-t/e.life)
     const d=speed*(dt<0?t:bounce+dt*.43)
     fx.box(x+d*Math.sin(a),floor+h,z+d*Math.cos(a),i%6===0?orange:i%3===0?steel:coal,
-      size,size*1.51,size*.58,i+t*6)
+      size,size*1.51,size*.58,i+t*6,false,'shard')
   }
   if(t<.12)return
   for(let i=0;i<32;i++){
@@ -198,12 +199,15 @@ function detonate(fx,e){
 }
 
 export function createActionFX(scene,game){
-  const fx=particleBatch(scene)
+  const original=particleBatch(scene)
   function paint(time){
+    const fx=modernEffects(scene)||original
+    if(fx!==original){original.begin();original.flush()}
     fx.begin()
     if(!game.life?.room){
       for(const e of game.life?.combat?.effects||[]){
         if(e.type==='hurt'||!near(game.p,e))continue
+        fx.event?.(e)
         if(e.type==='flash')muzzle(fx,e)
         if(e.type==='tracer')trail(fx,e)
         if(e.type==='swing')swing(fx,e)
@@ -214,11 +218,12 @@ export function createActionFX(scene,game){
       }
       for(const car of game.cars){
         if(!car.active||!near(game.p,car))continue
+        fx.event?.(car)
         engine(fx,car,time)
       }
     }
     fx.flush()
   }
-  paint.dispose=fx.dispose
+  paint.dispose=original.dispose
   return paint
 }

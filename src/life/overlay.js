@@ -1,3 +1,5 @@
+import {loadout,interaction,footnote} from '../modern/dash/index.js'
+import {copy,plate,aqua,snow} from '../modern/dash/draw.js'
 import {letters,label,mint,magenta,cream,gold,ink} from '../letter.js'
 import {clamp,distance} from '../world.js'
 import {paint,polygon} from '../art.js'
@@ -67,7 +69,9 @@ export function paintLife(c,game,geometry,settings,state,foot){
     const w=slim?173:203
     roomPlan(c,r,pad,H-foot-(slim?222:246),w)
   }
-  if(p.onFoot&&!r){
+  const tech=settings.modern&&!settings.splitVisible
+  if(p.onFoot&&!r&&(tech||settings.splitVisible))loadout(c,game,W-pad,H-foot-118,settings)
+  else if(p.onFoot&&!r){
     const wpn=spec(s.weapon),item=s.ammo[s.weapon]
     const show=!!item||l.combat.attack>0
     const x=W-pad-185,y=H-foot-118
@@ -95,12 +99,24 @@ export function paintLife(c,game,geometry,settings,state,foot){
     if(task||r){
       const w=Math.min(slim?W-40:W-565,478)
       const tx=center-w*.5
-      slab(c,tx,pos,w,70,'#160e2be0',5)
-      paint(c,gold,tx,pos+6,4,58)
+      if(tech){
+        plate(c,tx,pos,w,70,'#051426ec','#7cedff8f',11)
+        paint(c,aqua,tx,pos+12,3,45)
+      }else{
+        slab(c,tx,pos,w,70,'#160e2be0',5)
+        paint(c,gold,tx,pos+6,4,58)
+      }
       const chapter=l.story.chapter
       const title=r?r.place.name:l.cab.active?'옐로 캡  ·  '+l.cab.current.driver:l.league.active?l.league.race.course.name:l.vault?.active?l.vault.title:l.side?.active?l.side.title:l.events?.active?(l.events.current?.name||'무전 접수'):game.waypoint?'내비게이션':l.story.job?'특급 배달':l.neighborhood.active?'이웃 심부름':chapter?'제 '+(s.stage+1)+' 장    '+chapter[0]:'포트 애저'
-      tight(c,title,tx+19,pos+20,w-38,16.5,gold,'left',900)
-      tight(c,task||'자유 탐험',tx+19,pos+47,w-40,21,cream,'left',880)
+      if(tech){
+        c.save()
+        copy(c,title,tx+19,pos+20,16.5,aqua,'left',760,w-55)
+        copy(c,task||'자유 탐험',tx+19,pos+47,20.5,snow,'left',740,w-37)
+        c.restore()
+      }else{
+        tight(c,title,tx+19,pos+20,w-38,16.5,gold,'left',900)
+        tight(c,task||'자유 탐험',tx+19,pos+47,w-40,21,cream,'left',880)
+      }
       if(!r&&!game.waypoint&&chapter&&!l.league.active&&!l.cab.active&&!l.vault?.active&&!l.side?.active&&!l.neighborhood.active)glyph(c,'tape',tx+w-32,pos+20,25,cream,magenta,ink)
     }
   }
@@ -112,6 +128,9 @@ export function paintLife(c,game,geometry,settings,state,foot){
   const footBase=settings.touch&&!slim?H-141:H-foot-(settings.touch?83:108)
   const tip=!settings.touch&&settings.prompts&&!known?fieldTip(game):''
   const helper=()=>{
+    if(settings.merging&&!r&&!p.onFoot)return l.padHints?'RT  차도 합류    ·    왼쪽 스틱으로 인계':'W  차도 합류 보조    ·    A D  직접 조향    ·    마침표  그래픽 전환'
+    if(settings.coastDrive&&!l.padHints&&!r&&!p.onFoot&&Math.abs(p.x+10.69)<2&&Math.abs(p.z-117.65)<6)
+      return settings.splitVisible?'[   ]  경계 이동    ·    쉼표  비교 종료    ·    F  화면 숨김':'W + D  차도 합류    ·    마침표  전환    ·    쉼표  비교    ·    F  화면 숨김'
     if(tip)return tip
     if(l.padHints){
       if(r)return '왼쪽 스틱  이동    ·    Y  행동    ·    문으로 나가기'
@@ -147,16 +166,21 @@ export function paintLife(c,game,geometry,settings,state,foot){
     const y=geometry.promptY
     const x=geometry.promptX=narrow?center-19:center
     geometry.promptWidth=w
-    slab(c,x-w*.5,y-23,w,46,'#180b30eb',5)
-    if(settings.touch)tight(c,option.name,x,y+2,w-17,20,gold,'center',900)
+    if(tech)interaction(c,x,y,w,l.padHints&&option.key==='E'?'Y':option.key||'E',option.name,settings.touch)
+    else if(settings.touch){
+      slab(c,x-w*.5,y-23,w,46,'#180b30eb',5)
+      tight(c,option.name,x,y+2,w-17,20,gold,'center',900)
+    }
     else{
+      slab(c,x-w*.5,y-23,w,46,'#180b30eb',5)
       keyBox(c,l.padHints&&option.key==='E'?'Y':option.key,center-w*.5+14,y+1,gold,18)
       tight(c,option.name,center-w*.5+56,y+2,w-68,20,cream,'left',880)
     }
   }
   if(settings.prompts&&!known&&!settings.touch&&(r||tip||l.cab.riding||s.played<42||!objective||traffic.searching||p.swim)){
     const y=H-17
-    tight(c,helper(),center,y,Math.max(310,Math.min(592,W-510)),16,cream,'center',740,4)
+    if(tech)footnote(c,helper(),center,y-3,Math.max(260,Math.min(592,W-530)))
+    else tight(c,helper(),center,y,Math.max(310,Math.min(592,W-510)),16,cream,'center',740,4)
   }
   if(!known&&settings.prompts&&!settings.touch&&W>1160&&!r&&s.played>=42&&(!tip||W>=1260)){
     label(c,l.padHints?'←  지도      ↑  휴대폰      메뉴  일시 정지':'M  지도      Tab  휴대폰      Esc  메뉴',W-pad,H-15,14,cream,'right',790,3)

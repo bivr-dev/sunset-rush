@@ -1,4 +1,6 @@
+import {releaseOnLoss} from '../graphics-recovery.js'
 import * as T from 'three'
+import {interiors} from '../modern/inside/index.js'
 import {makeCar} from '../cars.js'
 import {createFigure} from '../people.js'
 import {launchModel,bikeModel} from '../marine/machines.js'
@@ -11,15 +13,16 @@ import {glyph,slab,tight,blue,trim} from './pixels.js'
 
 const w=252,h=162
 const rgb=v=>'#'+v.toString(16).padStart(6,'0')
-// Keep the same low-resolution meshes and paint as the car on the street.
-// Render each selection once. The world occupies the full screen underneath.
+// A cached thumbnail belongs to the active renderer and street vehicle finish.
 export function showroom(renderer){
   const cache=new Map()
   let target
+  releaseOnLoss(renderer,()=>target?.dispose())
   function thumbnail(item){
     if(item.skin==null&&!item.vehicle)return null
     const kind=item.vehicle,person=item.skin!=null
-    const id=person?'wear-'+item.skin:kind+'-'+item.color+'-'+kitFor(item).id+(item.stats?'-rear':'')
+    const art=interiors(renderer),modern=art?.settings.modern
+    const id=(modern?'modern-':'retro-')+(person?'wear-'+item.skin:kind+'-'+item.color+'-'+kitFor(item).id+(item.stats?'-rear':''))
     if(cache.has(id))return cache.get(id)
     const scene=new T.Scene()
     const span=person?3.52:kind==='bike'?3.78:kind==='boat'?7.2:6.28
@@ -35,7 +38,11 @@ export function showroom(renderer){
       cam.position.set(0,1.65,8)
       cam.lookAt(0,.98,0)
     }else{
-      if(kind==='bike'||kind==='boat'){
+      if(modern){
+        const display=art.display(kind,item.color,{kit:kitFor(item).id})
+        scene.add(display)
+        resources.push({dispose:()=>display.userData.dispose?.()})
+      }else if(kind==='bike'||kind==='boat'){
         const root=new T.Group()
         const rig=kind==='boat'?launchModel(root,item.color,false):bikeModel(root,item.color)
         scene.add(root);rig.tick(.01,{speed:0,steer:.17,brake:false});resources.push(rig)
@@ -48,21 +55,35 @@ export function showroom(renderer){
       cam.position.set(kind==='bike'?9:7,level+(kind==='bike'?2:3.16),kind==='bike'?-4.2:item.stats?5.65:-5.65)
       cam.lookAt(0,level,0)
     }
-    target??=new T.WebGLRenderTarget(w,h,{colorSpace:T.SRGBColorSpace})
+    const width=modern?2*w:w,height=modern?2*h:h
+    target??=new T.WebGLRenderTarget(width,height,{colorSpace:T.SRGBColorSpace})
+    target.setSize(width,height)
     const last=renderer.getRenderTarget(),bg=renderer.getClearColor(new T.Color()),alpha=renderer.getClearAlpha()
-    const bytes=new Uint8Array(w*h*4)
+    const bytes=new Uint8Array(width*height*4)
+    let restore
     try{
+      if(modern){
+        scene.environment=art.scene.environment
+        scene.environmentIntensity=.369
+        const sun=new T.DirectionalLight(0xffdfb3,2.644)
+        sun.position.set(2.34,4.155,-3.42)
+        const edge=new T.DirectionalLight(0xbad9ff,1.956)
+        edge.position.set(-4.2,1.72,3.337)
+        scene.add(new T.HemisphereLight(0xfff8ef,0xb5988e,1.731),sun,edge)
+        if(person)restore=art.dress(scene,cam,false)
+      }
       renderer.setRenderTarget(target)
       renderer.setClearColor(0x000000,0)
       renderer.render(scene,cam)
-      renderer.readRenderTargetPixels(target,0,0,w,h,bytes)
+      renderer.readRenderTargetPixels(target,0,0,width,height,bytes)
     }finally{
+      restore?.()
       renderer.setRenderTarget(last);renderer.setClearColor(bg,alpha)
       for(const entry of resources)entry.dispose()
     }
-    const ctx=surface(w,h)
-    const pic=ctx.createImageData(w,h)
-    for(let y=0;y<h;y++)pic.data.set(bytes.subarray(y*w*4,(y+1)*w*4),(h-y-1)*w*4)
+    const ctx=surface(width,height)
+    const pic=ctx.createImageData(width,height)
+    for(let y=0;y<height;y++)pic.data.set(bytes.subarray(y*width*4,(y+1)*width*4),(height-y-1)*width*4)
     ctx.putImageData(pic,0,0)
     if(cache.size>=40)cache.delete(cache.keys().next().value)
     cache.set(id,ctx.canvas)
@@ -100,7 +121,7 @@ export function showroom(renderer){
     if(skin!=null)for(const side of [-1,1]){
       c.fillStyle='#160d28bc';c.beginPath();c.ellipse(x+side*51,ay+171,33,6,0,0,Math.PI*2);c.fill()
     }
-    if(image){c.imageSmoothingEnabled=false;c.drawImage(image,x-136,ay+8,272,175)}
+    if(image){c.imageSmoothingEnabled=!!interiors(renderer)?.settings.modern;c.drawImage(image,x-136,ay+8,272,175)}
     else glyph(c,weap?.id||it.icon||'gear',x,ay+94,140,cream,tint,blue,true)
     c.restore()
     if(compactWidth)c.restore()

@@ -179,20 +179,21 @@ export function createEconomy(game,notify){
   return {pay,earn,record,use,advance,transfer}
 }
 
-const prefix='sunset-rush-azure-v2-'
-export function library(manual){
+export function library(manual,tour=false,take=false){
+  const prefix=take?'sunset-rush-take-v3-':tour?'sunset-rush-coast-v3-':'sunset-rush-azure-v2-'
   let temporary=false,replacing=false
   function read(slot){
     if(manual)return null
     try{
-      const raw=JSON.parse(localStorage.getItem(prefix+slot))
+      const raw=JSON.parse((take?sessionStorage:localStorage).getItem(prefix+slot))
       return raw?.version===2?raw:null
     }catch(e){if(!(e instanceof SyntaxError))temporary=true;return null}
   }
   function write(slot,raw){
     if(manual||replacing)return false
     try{
-      localStorage.setItem(prefix+slot,JSON.stringify(raw))
+      const storage=take?sessionStorage:localStorage
+      storage.setItem(prefix+slot,JSON.stringify(raw))
       temporary=false
       return true
     }catch{temporary=true;return false}

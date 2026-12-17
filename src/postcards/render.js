@@ -155,6 +155,7 @@ export function createPostcardUI({game,camera,renderer,canvas}){
   const pose=lens(game,camera,ui)
   const processor=lab(game,renderer,ui)
   const box=()=>aperture(camera.aspect)
+  const shutter={position:camera.position.clone(),rotation:camera.rotation.clone(),fov:camera.fov}
   Object.assign(ui,souvenirs(ui,s))
   gestures(canvas,ui)
   ui.draw=(c,W,H,add)=>{
@@ -169,12 +170,27 @@ export function createPostcardUI({game,camera,renderer,canvas}){
   }
   return {
     arrange(angle,input){
+      // Keep the framing of the shutter while the print is under review.
+      // The saved photograph itself never changes when switching eras.
+      if(ui.active&&ui.mode==='review'){
+        camera.position.copy(shutter.position)
+        camera.rotation.copy(shutter.rotation)
+        camera.fov=shutter.fov
+        camera.updateProjectionMatrix()
+        camera.updateMatrixWorld()
+        return ui.yaw
+      }
       return ui.shooting?pose(angle,input,box()):angle
     },
     snap(){
       if(!ui.shooting)return
       if(game.life.room)pose(0,{},box())
-      if(ui.pending)processor.develop(box())
+      if(ui.pending){
+        shutter.position.copy(camera.position)
+        shutter.rotation.copy(camera.rotation)
+        shutter.fov=camera.fov
+        processor.develop(box())
+      }
     }
   }
 }

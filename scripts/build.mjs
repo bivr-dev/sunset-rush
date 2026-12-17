@@ -5,14 +5,17 @@ import { fileURLToPath } from 'node:url'
 
 process.chdir(fileURLToPath(new URL('../', import.meta.url)))
 async function bundle() {
-  const [js, html, style, license] = await Promise.all([
+  const [js, html, style, license, typeface, ofl, corner] = await Promise.all([
     build({ entryPoints: ['src/main.js'], write: false, bundle: true, minify: true,
-      legalComments: 'none', target: 'es2020', format: 'iife', loader: {'.svg':'text', '.png':'dataurl'} }),
-    readFile('src/index.html','utf8'), readFile('src/style.css','utf8'), readFile('node_modules/three/LICENSE','utf8')
+      legalComments: 'none', target: 'es2020', format: 'iife', loader: {'.svg':'text', '.png':'dataurl', '.jpg':'dataurl', '.jpeg':'dataurl', '.webp':'dataurl',
+        '.bin':'binary', '.glb':'binary', '.hdr':'binary', '.glsl':'text'} }),
+    readFile('src/index.html','utf8'), readFile('src/style.css','utf8'), readFile('node_modules/three/LICENSE','utf8'),
+    readFile('src/modern/dash/Oxanium.ttf'), readFile('src/modern/dash/OFL.txt','utf8'), readFile('src/corner.css','utf8')
   ])
-  const page = html.replace('/* styles */', () => style)
+  const type = '@font-face{font-family:Oxanium;font-display:swap;font-style:normal;font-weight:200 800;src:url(data:font/ttf;base64,'+typeface.toString('base64')+') format("truetype")}'
+  const page = html.replace('/* styles */', () => type+'\n'+style+'\n'+corner)
     .replace('/* bundle */', () => js.outputFiles[0].text.replace(/<\/script/gi,'<\\/script'))
-    .replace('<!-- credits -->', () => '<!-- Three.js\n' + license + '\n-->')
+    .replace('<!-- credits -->', () => '<!-- Three.js\n' + license + '\nOxanium\n'+ ofl + '\n-->')
   return page
 }
 if (process.argv.includes('--serve')) {

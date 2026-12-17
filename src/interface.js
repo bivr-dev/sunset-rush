@@ -87,7 +87,7 @@ export function createInterface(game,inputs,hud,settings,unlock) {
     if(b&&!b.dataset.key)joystick(b,e)
   })
   scene.addEventListener('pointerdown',e=>{
-    if(game.life?.panel||game.life?.activity||game.life?.capture)return
+    if(settings.frameLocked||game.life?.panel||game.life?.activity||game.life?.capture)return
     unlock()
     if(e.pointerType==='mouse'&&game.p.onFoot&&!game.life?.room){
       if(e.button===2||e.button===0){
@@ -103,7 +103,7 @@ export function createInterface(game,inputs,hud,settings,unlock) {
   // Pointer events only signal the first and last held mouse buttons.
   // Listen for individual clicks as well so firing while aiming is reliable.
   scene.addEventListener('mousedown',e=>{
-    if(!drag||!game.p.onFoot||game.life?.panel||game.life?.activity||game.life?.room||game.life?.capture)return
+    if(settings.frameLocked||!drag||!game.p.onFoot||game.life?.panel||game.life?.activity||game.life?.room||game.life?.capture)return
     if(e.button===0||e.button===2)inputs.key('Mouse'+e.button,true)
   })
   window.addEventListener('mouseup',e=>{

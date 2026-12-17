@@ -1,5 +1,5 @@
 // Three restores its GPU objects. Keep the same game in memory while it does so.
-export function protectContext(canvas,{life,ending,inputs,film,audio,resize}){
+export function protectContext(canvas,{life,ending,inputs,film,audio,resize,restore}){
   let blocked=false
   const screen=document.createElement('section')
   screen.id='deviceRecovery'
@@ -24,6 +24,7 @@ export function protectContext(canvas,{life,ending,inputs,film,audio,resize}){
     if(!blocked)return
     inputs.clear()
     resize()
+    restore?.()
     blocked=false
     screen.hidden=true
     if(!document.hidden){
@@ -33,3 +34,13 @@ export function protectContext(canvas,{life,ending,inputs,film,audio,resize}){
   })
   return ()=>blocked
 }
+
+// Dispose attachment handles in the lost context, before Three rebuilds its
+// renderer. A later resize must not ask the new context to delete old handles.
+// Callers provide getters for ping-pong pairs and lazily allocated targets.
+export function releaseOnLoss(renderer,release){
+  const canvas=renderer.domElement
+  canvas.addEventListener('webglcontextlost',release)
+  return ()=>canvas.removeEventListener('webglcontextlost',release)
+}
+

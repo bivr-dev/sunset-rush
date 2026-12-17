@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<title>선셋 러시 · 잃어버린 주파수 | Port Azure '96</title>
+<title>선셋 러시 · 잃어버린 주파수 | Port Azure 1996 ⇄ 2096</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#241636">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23231639'/%3E%3Ccircle cx='16' cy='16' r='12' fill='%23ff5a75'/%3E%3Cpath d='M4 16A12 12 0 0 1 28 16' fill='%23ffcf67'/%3E%3Cpath d='M1 17h30M1 21h30M1 25h30' stroke='%23231639' stroke-width='2'/%3E%3C/svg%3E">
@@ -13,10 +13,25 @@
  <canvas id="view" aria-label="포트 애저 3D 거리"></canvas>
  <canvas id="hud" aria-hidden="true"></canvas>
  <div id="controls"></div>
+ <div id="seam" role="slider" tabindex="0" aria-label="1996년 화면 비율" aria-valuemin="2" aria-valuemax="98" aria-valuenow="50" hidden>‹  ›</div>
+ <div id="lensDock" role="group" aria-label="구도 고정 촬영" hidden>
+  <span>드래그 회전</span>
+  <button type="button" data-lens="farther" title="축소 · 마이너스" aria-label="축소">−</button>
+  <output aria-live="off">24 mm</output>
+  <button type="button" data-lens="closer" title="확대 · 플러스" aria-label="확대">+</button>
+  <button type="button" data-lens="focus" aria-pressed="false" title="2096년 렌즈로 배경 심도 켜기 · G">피사체 초점</button>
+  <button type="button" data-lens="reset" title="처음 구도로 복귀 · R">원위치</button>
+  <button type="button" data-lens="save" title="원본 사진 저장 · K">사진 저장</button>
+ </div>
+ <div id="eraRack" role="group" aria-label="시대 전환과 분할 비교">
+ <button id="frameLock" type="button" hidden aria-label="촬영용 구도 고정" aria-keyshortcuts="F3" aria-pressed="false" title="촬영용 구도 고정 · F3">Ⅱ　구도 고정</button>
+ <button id="comparison" type="button" hidden aria-label="야외 분할 비교" aria-keyshortcuts="," aria-pressed="false" title="분할 비교 · 쉼표  /  경계선을 드래그하여 조절"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 5H3v14h6M15 5h6v14h-6M12 2v20" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M5 7h4v10H5z" fill="currentColor"/></svg></button>
+ <button id="era" type="button" hidden aria-label="그래픽 전환" aria-keyshortcuts=". F2" title="그래픽 전환  ·  마침표 또는 F2    /    야외 분할 비교  ·  쉼표"><span>1996</span><i>⇄</i><span>2096</span><kbd>.</kbd></button>
+ </div>
  <div id="record" role="status" hidden></div>
  <button id="roll" hidden aria-label="엔딩을 닫고 계속 달리기"></button>
  <div id="overlay"></div>
- <div id="loading"><b>SUNSET RUSH</b><span>PORT AZURE · 1996</span></div>
+ <div id="loading"><b>SUNSET RUSH</b><span>PORT AZURE · 1996 ⇄ 2096</span><em>두 시대의 포트 애저를 준비하고 있습니다</em><i></i></div>
  <div id="announce" aria-live="polite"></div>
 </main>
 <noscript>플레이하려면 이 브라우저에서 자바스크립트를 켜 주세요.</noscript>

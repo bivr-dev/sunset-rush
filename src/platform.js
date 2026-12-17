@@ -15,7 +15,7 @@ export function controls(tap,unlocked) {
   }
   window.addEventListener('keydown',e=>{
     if(e.metaKey||e.altKey||e.ctrlKey)return
-    if(e.code.startsWith('Arrow')||e.code==='Space'||e.code==='Tab')e.preventDefault()
+    if(e.code.startsWith('Arrow')||e.code==='Space'||e.code==='Tab'||e.code==='F2'||e.code==='F3'||e.code==='Period'||e.code==='NumpadDecimal')e.preventDefault()
     if(e.repeat)return
     key(e.code,true)
   })

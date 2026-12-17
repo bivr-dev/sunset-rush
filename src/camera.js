@@ -1,5 +1,28 @@
 import {clamp,angleDelta,damp,PI,elevation} from './world.js'
 
+import {places} from './places/index.js'
+
+// The shared masonry collision ends behind the door frame. Keep the lens on
+// the pavement side of the frame and ease it under the marquees and flags.
+// The player's collision shape, speed and yaw are unaffected in either era.
+const ease=t=>{const x=clamp(t);return x*x*(3-2*x)}
+function entrance(camera){
+  let low=0
+  for(const place of places){
+    const {wall,side,z}=place
+    const cross=Math.abs(camera.z-z)
+    if(cross>6.86)continue
+    const distance=(camera.x-wall)*side
+    if(distance<-.1||distance>4.45)continue
+    const flag=1-ease((cross-5.41)/1.45)
+    const ceiling=flag*(1-ease((distance-3.12)/1.33))
+    low=Math.max(low,ceiling)
+    const front=.41+.46*flag
+    if(distance<front)camera.x+=(front-distance)*side
+  }
+  return low
+}
+
 export function followCamera(camera,field){
   const baseFov=()=>54+Math.min(24,Math.max(0,1.18-camera.aspect)*32)
   let heading=0,roll=0,lift=0,pan=0,range=7.4,above=2.55,fov=baseFov(),offset=0,pitch=0
@@ -72,7 +95,14 @@ export function followCamera(camera,field){
     const xShake=Math.sin(clock*65)*shake*.078
     const target=p.onFoot?1.05+.28*zoom+.18*focus-(p.crouch?.32:0):.96
     camera.position.set(p.x-dist*sin+cos*side+xShake,y0+y+yShake,p.z+dist*cos+sin*side)
-    const lean=bumper?.019:Math.atan2(y-target,Math.max(p.onFoot?1.5:.12,dist))-(p.onFoot?.14:.108)
+    const pos=camera.position
+    const anchorX=pos.x
+    const shade=entrance(pos)
+    const drawBack=dist+(anchorX-pos.x)*sin
+    const allowed=Math.min(y,2.16)
+    const height=y+(allowed-y)*shade
+    pos.y+=height-y
+    const lean=bumper?.019:Math.atan2(height-target,Math.max(p.onFoot?1.5:2.54,drawBack))-(p.onFoot?.14:.108)
     const clearance=p.onFoot?Math.min(1.6,roof)*zoom*.105:0
     camera.rotation.set(-lean+pitch+clearance,-headingNow,(view.rear?-1:1)*roll,'YXZ')
     if(Math.abs(camera.fov-fov)>.001){

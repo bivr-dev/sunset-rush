@@ -6,6 +6,8 @@ import {createFigure} from '../people.js'
 import {bikeModel,launchModel} from '../marine/machines.js'
 import {studio,marker,ink,metal,ice,sun,pink,chalk,rect,type,korean} from '../places/studio.js'
 import {buildGarage} from './structure.js'
+import {stageInterior} from '../modern/inside/index.js'
+import {garage} from '../modern/inside/garage.js'
 
 function cradle(s,car){
   const {x,z}=car
@@ -85,6 +87,7 @@ function build(renderer,room,game){
   scene.background=new T.Color(ink)
   buildGarage(s,room)
   for(const slot of room.slots)display(s,slot)
+  const legacy=scene.children.slice()
   for(const spot of room.spots){
     const slot=room.slots.find(o=>o.id===spot.id)
     const tint=!slot||slot.wreck?pink:slot.used?sun:ice
@@ -92,7 +95,11 @@ function build(renderer,room,game){
     if(slot)plate(s,spot,slot,tint)
     s.animate(t=>{mark.group.visible=!game.life.clean;if(mark.group.visible)mark.tick(t,room.near?.id===spot.id)})
   }
+  const first=scene.children.length
   s.flush()
+  legacy.push(...scene.children.slice(first))
+  const interior=stageInterior(renderer,scene,legacy,room,game.career.save,(s,r,p,c)=>garage(s,r,p,c,plate))
+  if(interior)s.own(interior)
   const person=s.own(createFigure(scene))
   const shadow=new T.Mesh(s.own(new T.PlaneGeometry(2,1.49).rotateX(-Math.PI/2)),s.own(new T.MeshBasicMaterial({
     map:s.own(glowMap()),color:0x120a21,transparent:true,depthWrite:false,opacity:.91
@@ -100,7 +107,8 @@ function build(renderer,room,game){
   scene.add(shadow)
   function draw(time){
     const {p}=room
-    const {width,height}=renderer.domElement
+    const canvas=renderer.domElement
+    const width=canvas.clientWidth||canvas.width,height=canvas.clientHeight||canvas.height
     const aspect=width/(height||1)
     if(camera.aspect!==aspect){
       camera.aspect=aspect
@@ -109,12 +117,13 @@ function build(renderer,room,game){
     }
     shadow.position.set(p.x,.049,p.z+.044)
     const {life,career}=game
-    person.update({...p,skin:career.save.outfit,eating:life.eating,foodItem:life.foodItem},time)
+    person.update({...p,id:'garage-player',skin:career.save.outfit,eating:life.eating,foodItem:life.foodItem},time)
     s.tick(time,room)
     const back=Math.min(1,Math.max(0,-p.z*.239))
     camera.position.set(p.x*.821,4.04+back*1.08,p.z+5.875)
     camera.rotation.x=-.391-back*.157
-    renderer.render(scene,camera)
+    if(interior)interior.render(camera,time,room)
+    else renderer.render(scene,camera)
   }
   return {draw,dispose:s.dispose}
 }

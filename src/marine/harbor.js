@@ -65,7 +65,7 @@ function limits(s){
   for(let i=-22;i<=22;i++)buoy(seaLimits.east,i*18)
   for(const z of [seaLimits.north,seaLimits.south])for(let i=0;i<12;i++)buoy(70+i*18,z)
 }
-function gate(s,mark,i,game){
+export function gate(s,mark,i,game){
   for(const side of [-1,1]){
     const x=mark.x+side*6.48,z=mark.z+side*(i?1.25:3.1)
     s.post(x,-.021,z,.48,.423,ink,.52,8)
@@ -83,10 +83,14 @@ function gate(s,mark,i,game){
 
 export function harbor(scene,game){
   const root=new T.Group(),s=studio(root)
-  scene.add(root)
+  const retro=new T.Group()
+  retro.name='1996 harbor'
+  scene.userData.retroHarbor=retro
+  scene.add(retro)
+  retro.add(root)
   jetties.forEach((o,i)=>jetty(s,o,i))
   marina(s)
-  const offshore=islands.map((o,i)=>o.studio?radioShore(scene,game):island(scene,o,i,game))
+  const offshore=islands.map((o,i)=>o.studio?radioShore(retro,game):island(retro,o,i,game))
   marks.forEach((mark,i)=>gate(s,mark,i,game))
   limits(s)
   s.flush()
@@ -99,6 +103,8 @@ export function harbor(scene,game){
     for(const draw of offshore)draw.dispose()
     s.dispose()
     root.removeFromParent()
+    retro.removeFromParent()
+    if(scene.userData.retroHarbor===retro)delete scene.userData.retroHarbor
   }
   return update
 }

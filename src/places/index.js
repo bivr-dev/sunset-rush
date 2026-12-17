@@ -20,4 +20,10 @@ export const places = [
   address('police', '미드타운 경찰서', -110.4, 126.5, 'POLICE', 0x75bbff, 14)
 ]
 
+// A second entrance for the same business on the south face of the
+// GAMES block. Keep the main address for deliveries and firm ownership.
+export const gamesCorner=Object.freeze({
+  ...places.find(q=>q.id==='arcade'),name:'카프리 오락실 · 3층',x:-20.62,z:81.03,yaw:Math.PI
+})
+
 export { createRoom } from './room.js'

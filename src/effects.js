@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {modernEffects} from './modern/action/link.js'
 import {Batch,flat,glowMap} from './art.js'
 import {clamp,distance,elevation,PI,TAU,random} from './world.js'
 import {ramps,rampSurface} from './stunts.js'
@@ -23,12 +24,13 @@ function makeRamps(scene){
     }
   }
   const geometry=b.geo(),material=flat()
-  for(const {x,z,yaw} of ramps){
+  return ramps.map(({x,z,yaw})=>{
     const m=new T.Mesh(geometry,material)
     m.position.set(x,elevation(x,z),z)
     m.rotation.y=-yaw
     scene.add(m)
-  }
+    return m
+  })
 }
 function cassette(){
   const b=new Batch()
@@ -51,7 +53,7 @@ function cassette(){
 
 export function roadObjects(scene,game) {
   const tex=glowMap()
-  makeRamps(scene)
+  const launchers=makeRamps(scene)
   const model=cassette(),material=flat()
   const glint=new T.SpriteMaterial({map:tex,color:magenta,blending:T.AdditiveBlending,opacity:.95,depthWrite:false})
   const tapeRigs=game.tapes.map(item=>{
@@ -87,8 +89,10 @@ export function roadObjects(scene,game) {
   pin.add(arrow,striped.mesh(),volume)
   scene.add(pin)
   return (p,time,heading)=>{
+    const modern=modernEffects(scene)
+    for(const mesh of launchers)mesh.visible=!modern
     for(const {item,group,core,aura} of tapeRigs){
-      group.visible=!game.life?.clean&&distance(p,item)<122 && game.tapes.includes(item)
+      group.visible=!modern&&!game.life?.clean&&distance(p,item)<122 && game.tapes.includes(item)
       if(!group.visible)continue
       core.rotation.set(-.13,time*1.55+item.index,-.126)
       core.position.y=1.36+Math.sin(time*3.5+item.index)*.135
@@ -159,6 +163,8 @@ export function createEffects(scene){
   }
   function draw() {
     smoke.count=sparks.count=marks.count=0
+    const modern=modernEffects(scene)
+    if(modern){modern.road(cloud,rubber);return}
     for(const m of rubber.slice(-540)){
       matrix.rotation.set(0,-m.angle,0)
       matrix.position.set(m.x,m.y,m.z)

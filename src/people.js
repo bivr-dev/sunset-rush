@@ -77,6 +77,7 @@ export function createPeople(scene,field,game){
     shadows.setMatrixAt(shadows.count++,transform.matrix)
   }
   return function update(p,time,patron){
+    scene.userData.restoreCast?.()
     const dt=clamp(time-last,0,.11)
     last=time
     const life=game?.life

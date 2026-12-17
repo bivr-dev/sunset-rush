@@ -26,11 +26,13 @@ export const guide=[
   ['운전과 도전',[
     ['W / S','가속 / 제동과 후진'],['A D','좌우 조향'],['Space / Shift','드리프트 / 니트로'],['V / C','카메라 변경 / 후방 보기'],['J / B','택시 영업 / 경적'],['R / T','라디오 / 견인·차량 호출'],['Enter / 9','거리 도전 · 결과 닫기 / 미드나이트 컵']]],
   ['도시와 휴대폰',[
-    ['Tab / O','휴대폰 · 은행 · 연락처 · 가방'],['M','지도와 길 안내'],['Esc / P','일시 정지 · 수동 저장'],['Enter / E','선택 · 다음 대사'],['N / Y','시간대 변경 / 비 켜고 끄기'],['U / F','음소거 / 촬영용 HUD 숨김'],['K / L','스크린샷 / 녹화 시작·종료']]],
+    ['Tab / O','휴대폰 · 은행 · 연락처 · 가방'],['M','지도와 길 안내'],['Esc / P','일시 정지 · 수동 저장'],['Enter / E','선택 · 다음 대사'],['. / F2','1996 · 2096 전환'],['N / Y','시간대 변경 / 비 켜고 끄기'],['U / F','음소거 / 촬영용 HUD 숨김'],['K / L','스크린샷 / 녹화 시작·종료']]],
   ['포트 애저에서 할 수 있는 일',[
     ['/','주민 수첩 · 솔라 96과 도시 기록'],['6 / Space','택시 호출 / 이동 건너뛰기'],['7 / 8','소라의 외전 / 관광 카메라'],['9 / 0','미드나이트 컵 / 구조 무전'],['백틱 ( \` )','애저 신문 · 오늘의 도전과 이웃'],['지도에서 A D','장소 종류 바꾸기'],['− / +  또는 휠','축소 / 확대 · 지도를 끌어 이동'],['E 또는 V','시민에게 인사 · 이웃 심부름']]],
   ['사진과 여가',[
     ['W A S D / H','사진 구도 조절 / 자동 조준'],['Z X / 휠','렌즈 줌'],['V / F','리오 포함 / 필름 변경'],['E / C','촬영·보관 / 한글 캡션'],['R / J / G','원본 / 엽서 / 완성 포스터 받기'],['Space / 누르기','낚시 줄 당기기 · 디제이 노트'],['오락실 A D','네온 캐니언 자동차 조향'],['WASD / Space','에어하키 이동 / 충전 스매시']]],
+  ['두 시대 비교와 촬영',[
+    ['. / F2','1996년과 2096년 즉시 전환'],[', / 화면 분할 버튼','야외에서 두 시대 비교 켜기·끄기'],['[   ]','경계선 좌우 이동 · 끌어도 돼요'],['F3 / 역슬래시','구도 고정 · 재개 (Esc로도 재개)'],['Z X / 마우스 끌기','둘러보기 · 구도 고정 중 회전'],['+ − / 휠','확대·축소 · ↑ ↓ 카메라 높이'],['G / R','2096 피사체 초점 / 원위치'],['F','촬영용 HUD와 손잡이 숨김'],['K / L','스크린샷 / 녹화 시작·종료']]],
   ['표준 패드  ·  소리는 화면을 한 번 누르면 재생',[
     ['왼쪽 / 오른쪽 스틱','이동·조향 / 시점'],['A / B','달리기·니트로 / 점프·드리프트'],['X / Y','재장전·라디오 / 상호작용'],['LT / RT','조준·브레이크 / 공격·가속'],['LB / RB','무기·택시 / 웅크리기·후방'],['L3 / R3','주먹·경적 / 대화·시점'],['십자키 ↑ ← ↓ →','휴대폰 · 지도 · 의뢰 · 회복'],['메뉴 / 보기','일시 정지 / 견인 · 차 부르기']]]
 ]
@@ -87,6 +89,7 @@ export function createPanels(game,notify,settings,lib){
       row('돌아가기',title),row('새로 시작',()=>applySave(lifeProfile(null)))
     ],'confirm'),back:title}):life.begin))
     items.push(row('조작법',()=>help(0,title)),row('설정',()=>options(title)),row('기록 관리',archives))
+    if(settings.coastEntry)items.push(row('해안도로 시승',settings.coastEntry,'1996 ⇄ 2096'))
     open(listPanel('선셋 러시','잃어버린 주파수',items,'title'))
   }
   function pause(){
@@ -107,7 +110,11 @@ export function createPanels(game,notify,settings,lib){
     if(life.side?.active)items.push(row('소라의 취재 중단',life.side.cancel))
     if(life.league.active)items.push(row('미드나이트 컵 중단',life.league.cancel))
     if(life.story.job||game.taxi.current||career.active||life.story.running)items.push(row('진행 중인 일 중단',life.story.cancel))
-    items.push(row('제목 화면으로',()=>{life.save('auto');location.reload()}))
+    items.push(row('제목 화면으로',()=>{
+      life.save('auto')
+      if(settings.coastExit)settings.coastExit()
+      else location.reload()
+    }))
     open(listPanel('일시 정지','포트 애저  ·  '+s.day+'일  '+clockText(s.clock)+'     평판 '+s.rank,items,'pause'))
   }
   function help(index=0,back=pause){
@@ -141,6 +148,7 @@ export function createPanels(game,notify,settings,lib){
       opt('화면 조작 버튼',settings.touch?'켜짐':'꺼짐',()=>change(5,()=>{settings.touch=!settings.touch;life.resize?.()})),
       opt('길 안내와 자막',settings.prompts?'켜짐':'간단히',()=>change(6,()=>settings.prompts=!settings.prompts)),
       opt('총기 조준 보정',['끄기','정밀','표준'][settings.assist??2],d=>change(7,()=>settings.assist=cycle([0,1,2],'assist',d))),
+      ...(settings.toggleEra?[{...opt('그래픽 전환',settings.modern?'2096 · 미래':'1996 · 레트로',settings.toggleEra),graphics:true}]:[]),
       row('돌아가기',back)
     ]
     open({...listPanel('설정','방향키 또는 항목을 눌러 변경하세요.',items,'options'),back},i)

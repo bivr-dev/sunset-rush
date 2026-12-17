@@ -1,9 +1,10 @@
+import {releaseOnLoss} from './graphics-recovery.js'
 import * as T from 'three'
 import {createShower,wetColor} from './rain.js'
 
 // Bake the footprints of real shop windows once at two metres per texel.
 // Sampling the field in the existing depth pass also lights passing residents.
-function shopLighting(scene){
+export function shopLighting(scene){
   const stores=scene.children.find(x=>x.userData.shops)?.userData.shops||[]
   const width=320,height=416
   const map=new Uint8Array(width*height*4)
@@ -163,6 +164,7 @@ export function createNight(renderer,sky) {
   const rt=new T.WebGLRenderTarget(1,1,{depthBuffer:true,stencilBuffer:false,minFilter:T.NearestFilter,magFilter:T.NearestFilter})
   rt.texture.colorSpace=T.SRGBColorSpace
   rt.depthTexture=new T.DepthTexture(1,1,T.UnsignedIntType)
+  releaseOnLoss(renderer,()=>rt.dispose())
   const matrices=new T.Matrix4()
   const headlights=Array.from({length:count},()=>new T.Vector4())
   const signal=Array.from({length:count},()=>new T.Vector4())
@@ -182,9 +184,10 @@ export function createNight(renderer,sky) {
   const size=new T.Vector2()
   const active=[]
   let weather
-  return function draw(scene,camera,time,blend,p,cars,rain){
+  return function draw(scene,camera,time,blend,p,cars,rain,viewport){
     u.shopLight.value??=shopLighting(scene)
-    renderer.getDrawingBufferSize(size)
+    if(viewport)size.set(viewport.width,viewport.height)
+    else renderer.getDrawingBufferSize(size)
     if(rt.width!==size.x||rt.height!==size.y){
       rt.setSize(size.x,size.y)
       u.pixel.value.set(1/size.x,1/size.y)

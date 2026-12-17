@@ -456,10 +456,15 @@ export function buildBuildings(blocks) {
   const root=new Group(), solids=[]
   const atlas=createAtlas()
   root.userData.shops=atlas.shops=[]
+  const lots=root.userData.lots=[]
   for (const block of blocks) {
     const m = new BlockMesh(atlas,solids)
     const r=random(block.seed)
-    for (const lot of plan(block,r)) buildLot(m,lot,r)
+    for (const lot of plan(block,r)) {
+      const start=solids.length
+      buildLot(m,lot,r)
+      lots.push({...lot, district:block.district, block:block.seed, footprint:solids.slice(start)})
+    }
     root.add(m.finish())
   }
   return { root,solids }

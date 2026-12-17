@@ -6,6 +6,7 @@ import {launchModel,bikeModel} from './machines.js'
 import {seaLevel,wave} from './chart.js'
 import {harbor} from './harbor.js'
 import {spray} from './water.js'
+import {retroSpecial,marineMatrices} from '../modern/cars/retro.js'
 
 function vehicle(scene,car){
   const {kind,paint}=car
@@ -13,10 +14,16 @@ function vehicle(scene,car){
   const root=new T.Group(),rig=new T.Group()
   root.add(rig)
   scene.add(root)
-  const s=bike?bikeModel(rig,paint):launchModel(rig,paint,car.coastGuard)
+  const model=new T.Group()
+  model.matrixAutoUpdate=false
+  marineMatrices.set(car,model.matrix)
+  retroSpecial(scene).add(model)
+  const s=bike?bikeModel(model,paint):launchModel(model,paint,car.coastGuard)
   const panels=[]
-  rig.traverse(part=>{if(part.isMesh&&part.material?.color)panels.push(part.material)})
+  model.traverse(part=>{if(part.isMesh&&part.material?.color)panels.push(part.material)})
   const rider=s.own(createFigure(rig))
+  rig.name='Marine rider '+car.id
+  rig.userData.marineRider=true
   const shade=new T.Mesh(
     s.own(new T.PlaneGeometry(bike?2:4.64,bike?4.15:8.326).rotateX(-Math.PI/2)),
     s.own(new T.MeshBasicMaterial({color:0x15112e,map:s.own(glowMap()),transparent:true,depthWrite:false,opacity:.78}))
@@ -40,6 +47,10 @@ function vehicle(scene,car){
       rig.rotation.x=.025*crest+speed*(.031+.042*Math.sin(t*7.48+car.x))
       rig.rotation.z=(car.heel||0)+.022*Math.cos(t*2.3+car.z)+(car.wreck?.164:0)
     }
+    root.updateMatrix()
+    rig.updateMatrix()
+    model.matrix.multiplyMatrices(root.matrix,rig.matrix)
+    model.matrixWorldNeedsUpdate=true
     const damage=car.wreck?.109:car.burning?.42:(car.hp??100)<35?.669:1
     for(const m of panels)m.color.setScalar(damage)
     rider.mesh.visible=!!shown
@@ -48,9 +59,11 @@ function vehicle(scene,car){
   }
   function dispose(){
     root.removeFromParent()
+    model.removeFromParent()
+    marineMatrices.delete(car)
     s.dispose()
   }
-  return {root,pose,dispose,kind,paint}
+  return {root,model,pose,dispose,kind,paint}
 }
 
 export function createMarineFX(scene,game){
@@ -63,7 +76,7 @@ export function createMarineFX(scene,game){
       if(!game.cars.includes(car)||rig.kind!==car.kind||rig.paint!==car.paint){
         rig.dispose()
         rigs.delete(car)
-      }else rig.root.visible=false
+      }else rig.root.visible=rig.model.visible=false
     }
     for(const car of game.cars){
       if(!car.active||car.kind!=='bike'&&car.kind!=='boat')continue
@@ -71,7 +84,7 @@ export function createMarineFX(scene,game){
       if(d>197)continue
       if(!rigs.has(car))rigs.set(car,vehicle(scene,car))
       const rig=rigs.get(car)
-      rig.root.visible=true
+      rig.root.visible=rig.model.visible=true
       rig.pose(time,p,save.outfit||0,d)
     }
   }

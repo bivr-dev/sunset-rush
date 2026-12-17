@@ -5,6 +5,8 @@ import {createFigure} from '../people.js'
 import {createActionFX} from '../action/render.js'
 import {clamp} from '../world.js'
 import {divider} from './index.js'
+import {stageInterior} from '../modern/inside/index.js'
+import {shootingHall} from '../modern/inside/range.js'
 
 const graphite=0x1d2037,steel=0x414061,ink=0x101327,amber=0xffaf37,teal=0x48f7e4
 function gallery(scene){
@@ -107,19 +109,25 @@ function bullseye(scene){
   return {disc,sled,rail}
 }
 
-function build(scene,arena){
+function build(scene,arena,renderer){
   scene.background=new T.Color(0x16172a)
   scene.fog=new T.Fog(0x354262,18,88)
   const actor=createFigure(scene),fx=createActionFX(scene,arena)
+  const start=scene.children.length
   const cover=gallery(scene),discs=[bullseye(scene),bullseye(scene)]
+  const room={place:{id:'range',width:20},bounds:{x:10,north:-46,south:10}}
+  const legacy=scene.children.slice(start)
+  const hall=stageInterior(renderer,scene,legacy,room,arena.career.save,
+    s=>shootingHall(s,room,divider,cover,discs))
   const shadow=new T.Mesh(new T.CircleGeometry(.69,14).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0x111024}))
   shadow.scale.z=.7
   scene.add(shadow)
+  legacy.push(shadow)
   return ()=>{
     const {p,life,career,time}=arena,save=career.save
     cover.visible=arena.solids.includes(divider)
     shadow.position.set(p.x,.026,p.z)
-    actor.update({...p,y:0,skin:save.outfit,carried:save.weapon,shells:save.ammo.shotgun},time)
+    actor.update({...p,id:'range-player',y:0,skin:save.outfit,carried:save.weapon,shells:save.ammo.shotgun},time)
     fx(time)
     for(const [i,{disc,sled,rail}] of discs.entries()){
       const target=life.people[i]
@@ -133,6 +141,8 @@ function build(scene,arena){
       disc.scale.setScalar(target.radius)
       disc.material.color.setRGB(1+fall*1.9,1+fall*2.7,1+fall*1.3)
     }
+    if(hall)hall.render(arena.camera,time,arena)
+    else renderer.render(scene,arena.camera)
   }
 }
 
@@ -141,11 +151,11 @@ export function createRangeRenderer(renderer,game){
   const scene=new T.Scene()
   return ()=>{
     const range=game.life.range,{arena}=range,{camera}=arena
-    update??=build(scene,arena)
-    const {width,height}=renderer.domElement
+    update??=build(scene,arena,renderer)
+    const canvas=renderer.domElement
+    const width=canvas.clientWidth||canvas.width,height=canvas.clientHeight||canvas.height
     if(camera.aspect!==width/height){camera.aspect=width/height;camera.updateProjectionMatrix()}
     range.camera()
     update()
-    renderer.render(scene,camera)
   }
 }

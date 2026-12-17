@@ -163,7 +163,7 @@ export function mapLayer(c,atlas,game,rect,scale,center,turn,radar=false,options
       c.stroke()
     }
     draw(6,ink)
-    draw(3.4,'#ffcd3f')
+    draw(3.4,options.digital?'#d2ff69':'#ffcd3f')
   }
   c.restore()
   if(options.base)return
@@ -215,7 +215,7 @@ export function mapLayer(c,atlas,game,rect,scale,center,turn,radar=false,options
     dot(c,cx,cy,11+2*Math.sin(time*5),'#ffde374a',cream,1)
     icon(c,'target',cx,cy,1.1)
   }
-  playerArrow(c,...project(p),p.yaw-turn,radar?1:1.19)
+  if(!options.digital)playerArrow(c,...project(p),p.yaw-turn,radar?1:1.19)
 }
 export function radar(c,atlas,game,x,y,r,heading) {
   dot(c,x,y+3,r+6,ink)

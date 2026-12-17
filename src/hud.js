@@ -1,3 +1,5 @@
+import {cornerControl} from './corner.js'
+import {cockpit} from './modern/dash/index.js'
 import logoSVG from './mark.svg'
 import {route} from './route.js'
 import {letters,label,mint,magenta,cream,gold,ink} from './letter.js'
@@ -101,6 +103,9 @@ function radio(c,station,x,y,t) {
 export function makeHUD(game,solids,settings) {
   const atlas=roadMap(solids),canvas=document.querySelector('#hud'),c=canvas.getContext('2d')
   const geometry={}
+  const panel=cockpit(solids)
+  const corner=cornerControl()
+  const toggle=document.getElementById('eraRack')
   const studio=createBroadcast(game)
   let W,H,scale
   function resize() {
@@ -124,34 +129,54 @@ export function makeHUD(game,solids,settings) {
     const compact=W<975
     const touch=settings.touch
     c.clearRect(0,0,W,H)
-    if(screen!=='play'||settings.clean||game.life.capture||!game.life.started||game.life.panel||game.life.activity)return
+    const hidden=screen!=='play'||settings.clean||game.life.capture||!game.life.started||game.life.panel||game.life.activity
+    const folded=corner(touch&&!hidden,scale,traffic.heat)
+    if(hidden)return
     if(state.started<0&&(input.gas||input.turn||p.onFoot||traffic.heat))state.started=time
     const bottom=c.createLinearGradient(0,H-148,0,H)
     bottom.addColorStop(0,'#19133000');bottom.addColorStop(1,'#190e344d')
     c.fillStyle=bottom;c.fillRect(0,H-148,W,148)
-    paintPlayer(c,game,W,H,settings)
     const pad=compact?21:33
-    for(let i=0;i<5;i++)star(c,W-pad-13-(4-i)*34,pad+10,i<traffic.heat)
-    const cash='$'+String(game.balance??1250).padStart(6,'0')
-    letters(c,cash,W-pad,pad+38,4.06,ink,{align:'right',edge:3.2,slant:.13,bold:.19})
-    letters(c,cash,W-pad,pad+35,4.06,mint,{align:'right',edge:1.85,slant:.13,bold:.19})
-    if(traffic.heat){
-      const danger=traffic.busted>.04
-      const fill=danger?traffic.busted:traffic.escape
-      label(c,danger?'검거 위험':game.life.response?.status||(fill?'따돌리는 중':'추격 중'),W-pad,pad+86,18,danger?'#ff6989':cream,'right',900,4)
-      paint(c,ink,W-pad-162,pad+101,162,10)
-      paint(c,fill&&!danger?mint:magenta,W-pad-160,pad+103,158*(fill||1),6)
-    }
     const rr=compact?68:82,rx=pad+rr+3,foot=touch?(state.padHeight||(compact?145:122))/scale:0
     const ry=H-rr-63-foot
-    if(!game.life.room)radar(c,atlas,game,rx,ry,rr,heading)
     const district=zone(p.x,p.z)
-    if(!game.life.room)letters(c,district,rx,H-36-foot,Math.min(2.5,compact?24/district.length:28/district.length),cream,{align:'center',edge:2.6,slant:.16,bold:.27})
-    if(!p.onFoot){
+    const hasRadio=!game.life.room&&((game.life.radioAt??-100)>time-4||!p.onFoot&&settings.prompts&&!game.career.active)
+    const radioY=(p.hp??100)<99&&!p.onFoot?(compact?153:184):(compact?128:147)
+    const split=settings.splitVisible,limit=W*settings.splitRatio
+    toggle.style.setProperty('--era-top',Math.round(scale*(traffic.heat?pad+123:pad+81))+'px')
+    if(split||!settings.modern){
       c.save()
-      c.translate(W-pad,H-pad-foot)
-      if(compact&&touch)c.scale(.74,.74)
-      speedometer(c,p,0,0)
+      if(split){c.beginPath();c.rect(0,0,limit,H);c.clip()}
+      paintPlayer(c,game,W,H,settings)
+      if(!folded){
+        for(let i=0;i<5;i++)star(c,W-pad-13-(4-i)*34,pad+10,i<traffic.heat)
+        const cash='$'+String(game.balance??1250).padStart(6,'0')
+        letters(c,cash,W-pad,pad+38,4.06,ink,{align:'right',edge:3.2,slant:.13,bold:.19})
+        letters(c,cash,W-pad,pad+35,4.06,mint,{align:'right',edge:1.85,slant:.13,bold:.19})
+        if(traffic.heat){
+          const danger=traffic.busted>.04
+          const fill=danger?traffic.busted:traffic.escape
+          label(c,danger?'검거 위험':game.life.response?.status||(fill?'따돌리는 중':'추격 중'),W-pad,pad+86,18,danger?'#ff6989':cream,'right',900,4)
+          paint(c,ink,W-pad-162,pad+101,162,10)
+          paint(c,fill&&!danger?mint:magenta,W-pad-160,pad+103,158*(fill||1),6)
+        }
+      }
+      if(!game.life.room)radar(c,atlas,game,rx,ry,rr,heading)
+      if(!game.life.room)letters(c,district,rx,H-36-foot,Math.min(2.5,compact?24/district.length:28/district.length),cream,{align:'center',edge:2.6,slant:.16,bold:.27})
+      if(!p.onFoot){
+        c.save()
+        c.translate(W-pad,H-pad-foot)
+        if(compact&&touch)c.scale(.74,.74)
+        speedometer(c,p,0,0)
+        c.restore()
+      }
+      if(hasRadio)radio(c,settings.station,34,radioY,time)
+      c.restore()
+    }
+    if(split||settings.modern){
+      c.save()
+      if(split){c.beginPath();c.rect(limit,0,W-limit,H);c.clip()}
+      panel(c,game,settings,heading,{folded,W,H,pad,rr,rx,ry,foot,compact,radio:hasRadio,radioY})
       c.restore()
     }
     if(game.bonus.display&&!p.onFoot)bonusMeter(c,game.bonus.display,W-pad-11,H-pad-foot-190)
@@ -163,10 +188,9 @@ export function makeHUD(game,solids,settings) {
       if(p.onFoot||W>=1320)hints.push(['ESC','조작법'])
       hintRow(c,hints,p.onFoot?W:W-64,H-38)
     }
-    const hasRadio=!game.life.room&&((game.life.radioAt??-100)>time-4||!p.onFoot&&settings.prompts&&!game.career.active)
     Object.assign(geometry,{width:W,height:H,scale,pad,rx,ry,rr,radio:hasRadio})
     geometry.taxi=offer?W-pad-171:0
-    geometry.taxiY=traffic.heat?pad+129:pad+93
+    geometry.taxiY=(traffic.heat?pad+123:pad+81)+Math.max(49,(settings.touch?32:41)/scale+8)
     if(offer) {
       const x=geometry.taxi,y=geometry.taxiY
       paint(c,ink,x-4,y-4,179,54)
@@ -174,8 +198,8 @@ export function makeHUD(game,solids,settings) {
       for(let k=0;k<6;k++)for(let j=0;j<3;j++)if((j+k)%2===0)paint(c,ink,x+j*7,y+k*7+2,7,7)
       label(c,(touch?'':'J   ')+(fare?'영업 종료':'택시 영업'),x+97,y+24,21,ink,'center',900)
     }
-    geometry.radioY=(p.hp??100)<99&&!p.onFoot?(compact?153:191):(compact?126:156)
-    if(hasRadio)radio(c,settings.station,34,geometry.radioY,time)
+    geometry.radioY=radioY
+    if(settings.frameLocked)return
     studio.draw(c,W,H,compact,hasRadio,ry-rr,rx+rr)
     const active=game.career.active,results=game.career.results
     const target=game.objective||game.waypoint

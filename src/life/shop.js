@@ -1,5 +1,5 @@
 import {level} from './citydata.js'
-import {places,createRoom} from '../places/index.js'
+import {places,createRoom,gamesCorner} from '../places/index.js'
 import {paints} from '../career.js'
 import {countStamps,fullBook,rewardPaint,stampGoal,sunsetGold} from './stamps.js'
 import {packages,kitFor,unpackParts} from '../tuning.js'
@@ -254,7 +254,7 @@ export function createShop(game,notify) {
     if(id==='police')items.push(row('사건 기록',()=>open(listPanel('미드타운 경찰서','도시의 사건 기록',[
       row('검거 횟수',close,s.busts+'회'),row('사고 후 이송',close,s.deaths+'회'),row('추적을 벗어난 횟수',close,s.escapes+'회'),row('최대 수배 등급',close,'★ '+s.record)
     ])),'열람'),row('순찰차 이용 조건',()=>say('숨은 카세트 12개를 모아 개인 차고에서 수령하세요'),s.tapes.length+' / 12'))
-    if(firms[id])items.push(investor(place))
+    if(firms[id])items.push(investor(addresses[id]))
     open(listPanel(place.name,'현금 '+cash(s.balance)+'    체력 '+s.hp+' / 100',items,'shop'))
   }
   function inside(id){
@@ -273,7 +273,7 @@ export function createShop(game,notify) {
   }
   function restoreRoom(saved){
     if(!saved||s.wanted||!game.p.onFoot)return
-    const place=addresses[saved.id]
+    const place=saved.id===gamesCorner.id&&distance(game.p,gamesCorner)<4.2?gamesCorner:addresses[saved.id]
     if(!place||distance(game.p,place)>4.2||homes[place.id]&&!s.properties.includes(place.id))return
     const room=createRoom(place,s),b=room.bounds
     if(Math.abs(saved.x)<b.x-.27&&saved.z>b.north+.27&&saved.z<b.south-.27&&
@@ -311,7 +311,7 @@ export function createShop(game,notify) {
   }
   function door(){
     if(!game.p.onFoot||game.p.swim)return
-    const place=places.find(q=>distance(q,game.p)<3.45)
+    const place=distance(game.p,gamesCorner)<2.79?gamesCorner:places.find(q=>distance(q,game.p)<3.45)
     if(place)return {key:'E',name:place.name+(homes[place.id]&&!s.properties.includes(place.id)?' 둘러보기':' 들어가기'),run:()=>enter(place)}
   }
   return {enter,leave,restoreRoom,door,inside,counter,bank,bag,garage,wardrobe,service,assign,remember,parkSpot,flagVehicle}

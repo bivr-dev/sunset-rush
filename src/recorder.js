@@ -1,5 +1,5 @@
-function filename(){
-  return 'Sunset-Rush-'+new Date().toISOString().replace(/[.:]/g,'-')
+function filename(stamp=''){
+  return 'Sunset-Rush-'+stamp+new Date().toISOString().replace(/[.:]/g,'-')
 }
 function download(blob,name){
   const url=URL.createObjectURL(blob)
@@ -25,7 +25,7 @@ function target(){
   return ctx
 }
 
-export function createRecorder(audio) {
+export function createRecorder(audio,settings={}) {
   const view=document.getElementById('view')
   const hud=document.getElementById('hud')
   const label=document.getElementById('record')
@@ -43,7 +43,10 @@ export function createRecorder(audio) {
     const dx=(w-innerWidth*scale)*.5,dy=(h-innerHeight*scale)*.5
     ctx.fillStyle='#140e28'
     ctx.fillRect(0,0,w,h)
+    ctx.imageSmoothingEnabled=view.style.imageRendering==='auto'
+    ctx.imageSmoothingQuality='high'
     ctx.drawImage(view,dx,dy,w-2*dx,h-2*dy)
+    ctx.imageSmoothingEnabled=false
     ctx.drawImage(hud,dx,dy,w-2*dx,h-2*dy)
   }
   function frame(){
@@ -63,8 +66,9 @@ export function createRecorder(audio) {
       shot=false
       const ctx=target()
       composite(ctx)
+      const name=filename(settings.splitVisible?'1996-2096-':settings.modern?'2096-':'1996-')
       ctx.canvas.toBlob(blob=>{
-        if(blob)download(blob,filename()+'.png')
+        if(blob)download(blob,name+'.png')
         if(!take)report(blob?'PNG 저장':'이미지 저장 실패')
       })
     }

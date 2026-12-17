@@ -1,0 +1,37 @@
+// Expansion joints follow the curb's module. Shift the individual tile fetches
+// away from the joints in the scan so only one grid appears at grazing angles.
+vec2 pt=vPath.xz;
+vec2 cell=abs(mod(pt+48.,96.)-48.);
+float distanceToRoad=min(cell.x,cell.y);
+vec2 dx=max(vec2(.001),fwidth(pt));
+vec3 variation=texture2D(wearMap,pt*.037+vec2(.325,.13)).rgb;
+vec3 spots=texture2D(wearMap,pt*.085).rgb;
+vec3 stains=texture2D(wearMap,pt*.019+vec2(.94,.062)).rgb;
+vec3 scuff=texture2D(wearMap,pt*.13+vec2(.18,.711)).rgb;
+vec2 q=pt+vec2(.519,.285);
+vec2 tile=(q/1.9+.5);
+vec2 edge=(fract(tile)-.5)*1.9;
+vec2 slabUV=(floor(tile)+.055+fract(tile)*.894)*vec2(1.,-1.)/6.;
+vec3 cement=textureGrad(map,slabUV,dFdx(pt)/13.,dFdy(pt)/13.).rgb;
+float nick=(spots.g-.5)*.007+max(0.,.41-spots.b)*.119;
+vec2 width=vec2(.00695+nick);
+vec2 seam=(1.-smoothstep(width-dx*.45,width+dx*.6,abs(edge)))*min(vec2(1.),width*2./dx);
+vec2 rim=(1.-smoothstep(vec2(.0),.0095+dx*.64,abs(edge-width)))*min(vec2(1.),.016/dx);
+float line=(1.-.893*max(seam.x,seam.y))*(1.+1.05*max(rim.x,rim.y));
+float mineral=texture2D(map,pt*.245).r;
+float trim=1.-smoothstep(.09,.36,distanceToRoad-10.);
+float soot=1.-smoothstep(.0,1.8,distanceToRoad-10.);
+float pock=(1.-smoothstep(.231,.359,scuff.b))*smoothstep(.53,.72,spots.g);
+float patina=clamp(1.+.448*(variation.b-.5)+.522*(spots.b-.5)+.094*(spots.g-.5)+.78*(stains.b-.5),.31,1.41);
+float shade=textureLod(wearMap,(floor(tile)+.18)*.117,2.).b;
+float aged=clamp(.26+1.52*stains.b+.5*(spots.b-.5),.39,1.12);
+float fracture=.19+.83*min(spots.r,variation.r);
+float recess=1.-smoothstep(.011,.33,min(abs(edge.x),abs(edge.y)));
+float muted=1.-.56*trim-.18*soot-.17*recess-.31*pock;
+float mica=smoothstep(.817,.938,spots.g)*.48;
+diffuseColor.rgb=mix(cement*vec3(.87,1.04,1.17),vec3(.097,.136,.196),.46);
+diffuseColor.rgb*=line*(.656+mineral*1.125+mica)*fracture*muted*aged;
+diffuseColor.rgb*=vec3(1.205,1.442,1.722)*patina*mix(.59,1.34,shade);
+float standing=inundation(pt,.124*(.53-shade)-.136+.025*recess,.52-spots.b);
+vec2 pebble=texture2D(normalMap,pt*.234).xy-.5;
+diffuseColor.rgb*=1.-.26*wet-.31*standing;

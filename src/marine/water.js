@@ -17,7 +17,9 @@ export function spray(scene){
     vertexColors:true,transparent:true,side:T.DoubleSide,depthWrite:false
   }))
   foam.frustumCulled=false
-  scene.add(foam)
+  const parent=scene.userData.retroHarbor||scene
+  parent.add(foam)
+  parent.userData.spray=foam
   const histories=new Map()
   const r=random(8392),y=seaLevel+.018
   const seeds=Array.from({length:88},()=>[r(),r(),r(),r()])
@@ -125,6 +127,7 @@ export function spray(scene){
     }
   }
   tick.dispose=()=>{
+    if(parent.userData.spray===foam)delete parent.userData.spray
     foam.removeFromParent()
     foam.material.dispose()
     g.dispose()

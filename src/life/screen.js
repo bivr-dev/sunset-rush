@@ -1,3 +1,4 @@
+import {copy as deckType,plate as deckPlate,aqua as cyan} from '../modern/dash/draw.js'
 import {ink,cream,mint,magenta,gold,label,letters} from '../letter.js'
 import {paint,polygon} from '../art.js'
 import {clamp,distance} from '../world.js'
@@ -12,6 +13,12 @@ import {cash,clockText,homes} from './state.js'
 import logoSVG from '../mark.svg'
 const logo=new Image()
 logo.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(logoSVG)
+const azure=new Image()
+const enamel=logoSVG.replace('#fffde7','#ffffff').replace('#fff699','#f3fcff')
+  .replace('#ffda4b','#a3f8ff').replace('#ffb034','#46cce8').replace('#ff7240','#419cd5')
+  .replace('#fff7c2','#e2faff').replace('#c83568','#046d90').replace('#1f1537','#031d39')
+  .replace('#211538','#050b22').replace('#72ffee','#ff4675')
+azure.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(enamel)
 const hex=n=>'#'+n.toString(16).padStart(6,'0')
 function purchaseLabel(item){
   const price=item.right?.startsWith('$')?item.right:''
@@ -95,17 +102,20 @@ export function createScreen(game,hud,unlock,preview){
     life.panels.move(Math.sign(e.deltaY))
   },{passive:false})
   function title(p){
-    const frame=signoffFrame(t)
+    const future=life.settings.modern
     const landscape=W/H>=1.16
-    const scale=landscape?Math.max(W/frame.width,H/frame.height):H*.63/frame.height
-    const w=frame.width*scale,h=frame.height*scale
-    c.imageSmoothingEnabled=false
-    paint(c,ink,0,0,W,H)
-    c.drawImage(frame,landscape?(W-w)*.95:W/2-w*.7,landscape?(H-h)*.5:0,w,h)
+    c.imageSmoothingEnabled=future
+    if(!future){
+      const frame=signoffFrame(t)
+      const scale=landscape?Math.max(W/frame.width,H/frame.height):H*.63/frame.height
+      const w=frame.width*scale,h=frame.height*scale
+      paint(c,ink,0,0,W,H)
+      c.drawImage(frame,landscape?(W-w)*.95:W/2-w*.7,landscape?(H-h)*.5:0,w,h)
+    }
     const bg=landscape?c.createLinearGradient(0,0,W*.64,0):c.createLinearGradient(0,H*.43,0,H*.7)
-    bg.addColorStop(0,landscape?'#110d2df7':'#110d2d00')
-    bg.addColorStop(.52,landscape?'#1b1039bd':'#110c2cdc')
-    bg.addColorStop(1,landscape?'#1b103900':'#140c28')
+    bg.addColorStop(0,landscape?future?'#030819f7':'#110d2df7':'#110d2d00')
+    bg.addColorStop(.52,landscape?future?'#03122abe':'#1b1039bd':'#110c2cdc')
+    bg.addColorStop(1,landscape?'#1b103900':future?'#061326':'#140c28')
     paint(c,bg,0,0,W,H)
     const k=landscape?Math.min(W/1260,H/770,1.35):Math.min(W/552,H/1060)
     const x=landscape?W*.072:(W-422*k)*.5,y=landscape?H*.5-311*k:H*.56-34*k
@@ -115,25 +125,33 @@ export function createScreen(game,hud,unlock,preview){
     if(!landscape){
       c.save();c.translate(0,-H*.43/k+200);c.scale(.73,.73)
     }
-    if(logo.complete&&logo.naturalWidth)c.drawImage(logo,-17,top,484,237)
+    const wordmark=future?azure:logo
+    if(wordmark.complete&&wordmark.naturalWidth)c.drawImage(wordmark,-17,top,484,237)
     const lineY=top+259
     paint(c,magenta,0,lineY-3,72,5)
     paint(c,mint,355,lineY-3,75,5)
     label(c,'잃 어 버 린   주 파 수',214,lineY,24,cream,'center',950,5)
     if(!landscape)c.restore()
     const base=landscape?336:36
-    const n=p.items.length,spacing=n>=5?52:n===4?55:62
+    const n=p.items.length,spacing=n>5?47:n===5?52:n===4?55:62
     for(let i=0;i<n;i++){
       const item=p.items[i],on=p.selected===i,by=base+i*spacing
       if(on){
         polygon(c,magenta,[[-8,by+5],[420,by+5],[400,by+51],[-19,by+51]])
-        polygon(c,gold,[[-3,by],[427,by],[407,by+44],[-15,by+44]])
+        polygon(c,future?cyan:gold,[[-3,by],[427,by],[407,by+44],[-15,by+44]])
         const bounce=Math.round(Math.sin(t*6)*3)
         polygon(c,ink,[[12+bounce,by+10],[12+bounce,by+34],[28+bounce,by+22]])
         stripes(c,348,by+10,24)
       }
-      label(c,item.name,44,by+23,on?26:24,on?ink:cream,'left',950,on?0:6)
-      if(on&&item.right)tight(c,item.right,325,by+23,146,15,ink,'right',800)
+      label(c,item.name,44,by+23,on?26:24,on?ink:item.run===life.settings.coastEntry?mint:cream,'left',950,on?0:6)
+      if(item.run===life.settings.coastEntry&&life.settings.coastEntry){
+        c.save()
+        deckPlate(c,229,by+5,161,34,on?'#180f2e':'#051425e8',on?'#180f2e':'#51f6d393',7)
+        deckType(c,'1996',265,by+23,20,gold,'center',760)
+        label(c,'⇄',310,by+21,20,cream,'center',850)
+        deckType(c,'2096',355,by+23,20,cyan,'center',760)
+        c.restore()
+      }else if(on&&item.right)tight(c,item.right,325,by+23,146,15,ink,'right',800)
       add(x-10*k,y+by*k,430*k,(spacing-3)*k,choose(i),i)
     }
     const bottom=base+spacing*n+25
@@ -145,7 +163,6 @@ export function createScreen(game,hud,unlock,preview){
       label(c,'이동',214,bottom,17,cream,'left',800,3)
     }
     c.restore()
-    if(landscape)letters(c,'PORT AZURE   /   1996',W-35,H-41,2.05,cream,{align:'right',edge:2.3,slant:.14})
   }
   function back(x,y){
     slab(c,x-24,y-19,48,38,'#4f3864',4)
@@ -365,7 +382,8 @@ export function createScreen(game,hud,unlock,preview){
     canvas.style.pointerEvents=p||life.activity?'auto':'none'
     if(!p&&!life.activity)return
     c.save()
-    if(!life.started&&p.type!=='title'){
+    if(!life.started&&p.type!=='title'&&life.settings.modern)paint(c,'#080d21ac',0,0,W,H)
+    else if(!life.started&&p.type!=='title'){
       c.imageSmoothingEnabled=false
       const scene=signoffFrame(t),k=Math.max(W/scene.width,H/scene.height)
       c.drawImage(scene,(W-scene.width*k)/2,(H-scene.height*k)/2,scene.width*k,scene.height*k)

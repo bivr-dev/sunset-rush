@@ -1,3 +1,4 @@
+import {releaseOnLoss} from './graphics-recovery.js'
 import * as T from 'three'
 import {random,clamp} from './world.js'
 
@@ -86,6 +87,7 @@ function contactSpray(layer,uniforms){
 export function createShower(renderer,depth,size,sky) {
   const reflection=new T.WebGLRenderTarget(1,1,{minFilter:T.NearestFilter,magFilter:T.NearestFilter})
   reflection.texture.colorSpace=T.SRGBColorSpace
+  releaseOnLoss(renderer,()=>reflection.dispose())
   const reverse=new T.Matrix4().makeScale(1,-1,1)
   const transform=new T.Matrix4()
   const mirror=new T.PerspectiveCamera()
@@ -112,6 +114,10 @@ export function createShower(renderer,depth,size,sky) {
     sky(camera,dusk)
     return reflection.texture
   }
+  return {reflect,shower:createRainLayer(renderer,depth,size)}
+}
+
+export function createRainLayer(renderer,depth,size){
   const randomValue=random(131)
   const vertices=[]
   for(let i=0;i<8400;i++){
@@ -159,7 +165,7 @@ export function createShower(renderer,depth,size,sky) {
     renderer.render(layer,camera)
     renderer.autoClear=before
   }
-  return {shower,reflect}
+  return shower
 }
 
 export const wetColor=`

@@ -5,6 +5,7 @@ import {studio,marker,ice,sun,pink} from './studio.js'
 import {buildShell} from './architecture.js'
 import {furnish} from './fixtures.js'
 import {createRoom} from './room.js'
+import {stageInterior} from '../modern/inside/index.js'
 
 export {addEntrances} from './entrances.js'
 
@@ -24,7 +25,7 @@ function cast(s,room){
     scene.add(shadow)
     return function move(actorPose,time){
       shadow.position.set(actorPose.x,(actorPose.y||0)+.038,actorPose.z+.05)
-      return actor.update(actorPose,time)
+      return actor.update({...actorPose,id:actorPose.id??'room-occupant'},time)
     }
   }
   for(const o of room.fixtures){
@@ -61,13 +62,19 @@ function buildRoom(renderer,room,save,preview){
   const s=studio(scene,room.place.id.charCodeAt(0)*1023)
   buildShell(s,room,save)
   furnish(s,room,save)
+  const legacy=scene.children.slice()
   const hero=preview?null:cast(s,room)
   const markers=(preview?[]:room.spots).map(o=>{
     const mark=s.own(marker(scene,o.x,o.z,o.id==='exit'?.48:.57,spotTint[o.id]||room.place.color))
     return {mark,o}
   })
+  const first=scene.children.length
   s.flush()
+  legacy.push(...scene.children.slice(first))
+  const interior=stageInterior(renderer,scene,legacy,room,save)
+  if(interior)s.own(interior)
   function draw(r,t,save,life){
+    const render=()=>interior?interior.render(camera,t,r):renderer.render(scene,camera)
     const {p,near}=r
     hero?.({...p,skin:save.outfit||0,eating:life?.eating||0,foodItem:life?.foodItem,parcel:!!(save.pickup||life?.story?.job)},t)
     s.tick(t,r)
@@ -75,7 +82,8 @@ function buildRoom(renderer,room,save,preview){
       mark.group.visible=!life?.clean
       if(mark.group.visible)mark.tick(t,near?.x===o.x&&near?.z===o.z)
     }
-    const {width,height}=renderer.domElement
+    const canvas=renderer.domElement
+    const width=canvas.clientWidth||canvas.width,height=canvas.clientHeight||canvas.height
     const aspect=width/(height||1)
     if(aspect!==camera.aspect){
       camera.aspect=aspect
@@ -96,7 +104,7 @@ function buildRoom(renderer,room,save,preview){
         camera.lookAt(0,.81,-.68)
       }
       camera.setViewOffset(width,height,Math.round(width*.238),0,width,height)
-      renderer.render(scene,camera)
+      render()
       return
     }
     // Raise the angle as Rio walks behind tall cabinets along the rear wall.
@@ -104,7 +112,7 @@ function buildRoom(renderer,room,save,preview){
     const wide=r.place.id==='villa'?1.14:0
     camera.position.set(p.x*.75,4.8+back*2.56+wide*.51,7.1+p.z*.46+wide)
     camera.rotation.x=-.48-back*.151
-    renderer.render(scene,camera)
+    render()
   }
   return {draw,dispose:s.dispose}
 }

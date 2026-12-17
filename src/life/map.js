@@ -1,5 +1,5 @@
 import {mooring} from '../island/state.js'
-import {places} from '../places/index.js'
+import {places,gamesCorner} from '../places/index.js'
 import {distance,clamp} from '../world.js'
 import {pier,slip,relay} from './story.js'
 import {cream,mint,magenta,ink,gold,letters,label} from '../letter.js'
@@ -40,7 +40,8 @@ export function openMap(game){
   if(life.events?.current)jobs.unshift({...marker(life.events.current,'rescue','meds',magenta),name:life.events.current.name||'구조 무전'})
   const tapes=game.tapes.map(t=>({...marker(t,'tape'+t.index,'tape',magenta),name:'카세트 · '+t.name}))
   const sights=(life.sights||[]).filter(n=>!s.found.includes(n.id)).map(pt=>marker(pt,'photo'+pt.id,'camera','#d1a2ff'))
-  const all=[...places,...coast,...personal]
+  business.push(gamesCorner)
+  const all=[...places,...coast,...personal,gamesCorner]
   const groups=[all,business,[...home,...coast,...personal],jobs,[...tapes,...sights]]
   p.change=category=>{
     p.category=(category+tabs.length)%tabs.length

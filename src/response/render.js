@@ -2,6 +2,7 @@ import {
   AdditiveBlending,ConeGeometry,DoubleSide,Mesh,MeshBasicMaterial,RingGeometry
 } from 'three'
 import {Batch} from '../art.js'
+import {retroSpecial} from '../modern/cars/retro.js'
 import {clamp,distance,elevation,PI} from '../world.js'
 import {createFigure} from '../people/rig.js'
 import {damagePose} from '../action/body.js'
@@ -17,7 +18,8 @@ function helicopter(scene,fx){
   const rim=new Mesh(new RingGeometry(.976,1,30).rotateX(-PI/2),
     new MeshBasicMaterial({color:0xffe491,transparent:true,opacity:.63,depthWrite:false}))
   root.visible=cone.visible=rim.visible=false
-  scene.add(root,cone,rim)
+  retroSpecial(scene).add(root)
+  retroSpecial(scene).add(cone,rim)
   return (h,time,dusk)=>{
     root.visible=!!h
     cone.visible=rim.visible=!!h?.light
@@ -129,15 +131,16 @@ function rescuer(scene,fire,fx){
 }
 
 export function createResponseFX(scene,game){
-  const fx=particleBatch(scene),air=helicopter(scene,fx),barrier=blockadeRig()
+  const fx=particleBatch(scene),spot=particleBatch(retroSpecial(scene))
+  const air=helicopter(scene,spot),barrier=blockadeRig()
   barrier.visible=false
-  scene.add(barrier)
+  retroSpecial(scene).add(barrier)
   const rigs=new Map()
   function unitRig(unit){
     if(!rigs.has(unit)){
       const fire=unit.kind==='firetruck'
       const rig=rescueRig(fire)
-      scene.add(rig.root)
+      retroSpecial(scene).add(rig.root)
       rig.rescuer=rescuer(scene,fire,fx)
       rigs.set(unit,rig)
     }
@@ -147,7 +150,9 @@ export function createResponseFX(scene,game){
     const response=game.life?.room?null:game.life?.response
     const block=response?.roadblock
     fx.begin()
+    spot.begin()
     air(response?.helicopter,time,dusk)
+    spot.flush()
     barrier.visible=!!block&&distance(game.p,block)<130
     if(barrier.visible){
       barrier.position.set(block.x,elevation(block.x,block.z),block.z)
