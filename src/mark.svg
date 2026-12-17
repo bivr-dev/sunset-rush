@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="676" height="330" viewBox="0 0 338 165">
+<defs>
+ <linearGradient id="sun" x2="0" y2="1">
+  <stop stop-color="#fffde7"/><stop offset=".22" stop-color="#fff699"/><stop offset=".55" stop-color="#ffda4b"/><stop offset=".56" stop-color="#ffb034"/><stop offset="1" stop-color="#ff7240"/>
+ </linearGradient>
+ <linearGradient id="flame" x2="0" y2="1">
+  <stop stop-color="#ff98aa"/><stop offset=".4" stop-color="#ff3687"/><stop offset="1" stop-color="#fa196c"/>
+ </linearGradient>
+ <path id="S" d="M0 48H16V52H29V42L6 35L1 29V10L10 1H41L46 7V19H30V15H18V23L40 30L46 36V56L37 65H5L0 59Z"/>
+ <g id="block" transform="translate(43 14) skewX(-12)">
+  <use href="#S"/>
+  <path d="M51 1H68V50H80V1H97V56L88 65H59L51 57Z"/>
+  <path d="M103 1H120L134 31V1H149V65H132L118 35V65H103Z"/>
+  <use href="#S" x="155"/>
+  <path d="M207 1H250V15H224V25H245V39H224V50H249V65H207Z"/>
+  <path d="M254 1H299V16H285V65H268V16H254Z"/>
+ </g>
+ <path id="brush" fill-rule="evenodd" d="M73 86Q99 61 145 60Q171 59 169 71Q167 88 130 102Q147 118 164 135L182 147Q166 149 149 139Q130 128 113 112L106 112L87 136L73 138L78 126L86 111L80 111L87 102L94 100L111 77Q98 81 79 95ZM115 97Q142 89 154 72Q144 70 126 74L130 76Z
+ M144 110L156 95L171 91Q155 113 155 116Q169 111 186 91L200 88L182 112Q191 107 199 100L201 106Q180 127 169 125Q164 124 166 118Q156 128 145 128Q135 126 144 110Z
+ M192 117L205 116Q213 116 218 113L202 109Q187 104 200 94Q209 87 231 83L236 91L220 98L225 93Q214 95 207 101L226 104Q240 108 222 117Q201 127 188 122Z
+ M225 119L235 99L270 62L288 58L248 99Q274 81 284 84Q292 87 278 101L271 108L306 91L298 101Q259 125 256 116Q253 112 268 96Q253 102 237 117Z"/>
+ <path id="streak" d="M148 132Q231 115 318 115L277 122L290 123Q208 130 157 143Z"/>
+</defs>
+<g stroke="#211538" stroke-linejoin="round" paint-order="stroke fill">
+ <path fill="#72ffee" stroke-width="7" d="M18 29H92L84 37H16ZM12 44H89L85 52H10ZM6 60H71L65 68H5ZM17 94H103L99 103H8ZM28 108H101L96 114H21Z"/>
+ <g transform="translate(0 0) scale(.948 1)">
+  <use href="#block" transform="translate(-4 10)" stroke-width="13" fill="#1f1537"/>
+  <use href="#block" transform="translate(-2 6)" stroke-width="8" fill="#c83568"/>
+  <use href="#block" stroke-width="8" fill="url(#sun)"/>
+  <use href="#block" stroke="#fff7c2" stroke-width="1" fill="url(#sun)"/>
+ </g>
+ <use href="#streak" stroke-width="9" fill="#49e9ee"/>
+ <use href="#brush" transform="translate(-2 5)" stroke-width="11" fill="#681647"/>
+ <use href="#brush" stroke-width="9" fill="#fe3685"/>
+ <use href="#brush" stroke="#ffa5bd" stroke-width="1.8" fill="url(#flame)"/>
+ <path d="M55 105V119M48 112H62M296 52V74M285 63H307" stroke-width="7"/>
+</g>
+<path d="M55 101L57 110L66 112L57 114L55 123L53 114L44 112L53 110Z M296 46L299 60L313 63L299 66L296 80L293 66L279 63L293 60Z" fill="#fffde6"/>
+</svg>
